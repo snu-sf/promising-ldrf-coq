@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.$
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,19 +12,19 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Single.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Single.
 
-Require Import SimMemory.
-Require Import MemoryProps.
+Require Import opt.SimMemory.
+Require Import prop.MemoryProps.
 
 Set Implicit Arguments.
 

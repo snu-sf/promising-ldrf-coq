@@ -7,21 +7,21 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Pred.
-Require Import Trace.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import lang.Behavior.
 
-Require Import MemoryProps.
-Require Import Single.
+Require Import prop.MemoryProps.
+Require Import prop.Single.
 
 Set Implicit Arguments.
 

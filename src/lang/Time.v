@@ -1,4 +1,4 @@
-Require Import Orders.
+From Stdlib Require Import Orders.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.

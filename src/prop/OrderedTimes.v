@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.$
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -6,7 +6,7 @@ From sflib Require Import sflib.
 From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Loc.
-Require Import Time.
+Require Import lang.Time.
 
 
 

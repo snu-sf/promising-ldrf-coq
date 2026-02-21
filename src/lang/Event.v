@@ -1,7 +1,7 @@
-Require Import List.
-Require Import PeanoNat.
-Require Import Orders.
-Require Import MSetList.
+From Stdlib Require Import List.
+From Stdlib Require Import PeanoNat.
+From Stdlib Require Import Orders.
+From Stdlib Require Import MSetList.
 
 From sflib Require Import sflib.
 

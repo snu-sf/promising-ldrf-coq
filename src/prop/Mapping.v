@@ -1,5 +1,5 @@
-Require Import Omega.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import RelationClasses.$
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -10,24 +10,24 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import Cover.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import prop.Cover.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
 
-Require Import Program.
-Require Import Cell.
-Require Import Time.
-Require Import Pred.
-Require Import Trace.
-Require Import MemoryProps.
+From Stdlib Require Import Program.
+Require Import lang.Cell.
+Require Import lang.Time.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import prop.MemoryProps.
 
 Set Implicit Arguments.
 
