@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -121,6 +121,7 @@ Module Stable.
       exploit Memory.future_get1; try exact RLX; eauto. i. des.
       rewrite GET0 in *. inv GET. inv MSG_LE. inv RELEASED.
       exploit STABLE; eauto.
+      ii. etrans; eauto.
     Qed.
 
     Lemma future_stable_tview
@@ -622,7 +623,7 @@ Module Stable.
               etrans; [|apply View.join_l].
               refl. }
             { rewrite x0 in GET0. rewrite GET0 in *. inv GET. ss.
-              etrans; [|apply View.join_r]. 
+              etrans; [|apply View.join_r].
               refl. }
           * unfold TimeMap.join, View.singleton_ur_if,
             TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find in GET0.
@@ -703,14 +704,14 @@ Module Stable.
       <<NORMAL_MEM2: normal_memory mem2>> /\
       <<STABLE_TVIEW2: stable_tview mem2 (Local.tview lc2)>> /\
       <<STABLE_MEM2: stable_memory (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels) mem2>> /\
-      <<RELS_WF2: ReleaseWrites.wf (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels) 
+      <<RELS_WF2: ReleaseWrites.wf (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels)
                                    (Local.promises lc2) mem2>>.
     Proof.
       exploit Local.write_step_future; eauto. i. des.
       inv STEP. inv WRITE. ss.
       assert (NORMAL_TVIEW2: normal_tview (TView.write_tview (Local.tview lc1) sc1 loc to ord)).
       { inv NORMAL_TVIEW1.
-        econs; ss; i; try by (apply join_normal_view; ss).
+        econs; ss; i; try (apply join_normal_view; ss).
         unfold LocFun.add. condtac; eauto. subst.
         condtac; apply join_normal_view; ss. }
       assert (STABLE_TVIEW2: stable_tview mem2 (TView.write_tview (Local.tview lc1) sc1 loc to ord)).
@@ -749,10 +750,12 @@ Module Stable.
             unfold LocFun.add. repeat condtac; ss.
             * i. inv H2.
               repeat eapply View.join_spec; eauto using View.join_l, View.join_r.
+              etrans; eauto. apply View.join_l.
             * i. inv H2.
               repeat eapply View.join_spec; eauto using View.join_l, View.join_r.
-              etrans; try eapply WF1. apply View.join_l.
-          + rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+              { etrans; eauto. apply View.join_l. }
+              { etrans; try eapply WF1. apply View.join_l. }
+          + rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
             etrans; [|apply View.join_l].
             revert GET. inv PROMISE.
             { erewrite Memory.add_o; eauto. condtac; ss; i; eauto.
@@ -796,7 +799,7 @@ Module Stable.
                 - etrans; eauto.
                   etrans; try eapply WF1. apply View.join_l.
                 - etrans; try eapply WF1. etrans; try eapply WF1. apply View.join_l. }
-          + rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+          + rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
             etrans; [|apply View.join_l].
             revert GET. inv PROMISE.
             { erewrite Memory.add_o; eauto. condtac; ss; i; eauto.
@@ -840,11 +843,11 @@ Module Stable.
           - subst. replace (Time.join to (View.rlx (TView.cur (Local.tview lc1)) loc)) with to; cycle 1.
             { rewrite TimeFacts.le_join_l; ss.
               inv WRITABLE. econs. ss. }
-            exploit Memory.promise_get0; try exact PROMISE; try by (inv PROMISE; ss). i. des.
+            exploit Memory.promise_get0; try exact PROMISE; try sfby (inv PROMISE; ss). i. des.
             rewrite GET_MEM in *. inv GET. refl.
-          - rewrite TimeFacts.le_join_r; try by apply Time.bot_spec. i.
+          - rewrite TimeFacts.le_join_r; try apply Time.bot_spec. i.
             inv WF1. inv TVIEW_CLOSED. inv CUR. specialize (RLX loc0). des.
-            exploit Memory.promise_get1; try exact RLX; eauto; try by (inv PROMISE; ss). i. des.
+            exploit Memory.promise_get1; try exact RLX; eauto; try sfby (inv PROMISE; ss). i. des.
             rewrite GET0 in *. inv GET. inv MSG_LE. inv RELEASED0.
             etrans; eauto. etrans; [|apply View.join_r].
             eapply STABLE_TVIEW1; eauto.
@@ -857,16 +860,16 @@ Module Stable.
         i. des. splits; auto.
         - ii. ss. des.
           + eapply STABLE_MEM2; eauto.
-          + inv LOC0. exploit Memory.promise_get0; try exact PROMISE; try by (inv PROMISE; ss). i. des.
+          + inv LOC0. exploit Memory.promise_get0; try exact PROMISE; try sfby (inv PROMISE; ss). i. des.
             rewrite GET in *. inv GET_MEM.
             rewrite RELEASED in *. inv H2.
             eapply STABLE_RELEASED; eauto.
           + eapply STABLE_MEM2; eauto.
         - ii. ss. des.
-          + inv IN. exploit Memory.promise_get2; eauto; try by (inv PROMISE; ss). i. des.
+          + inv IN. exploit Memory.promise_get2; eauto; try sfby (inv PROMISE; ss). i. des.
             exploit Memory.remove_get0; eauto. i. des. eauto.
           + exploit RELS_WF1; eauto. i. des.
-            exploit Memory.promise_get1; try exact x0; eauto; try by (inv PROMISE; ss). i. des.
+            exploit Memory.promise_get1; try exact x0; eauto; try sfby (inv PROMISE; ss). i. des.
             inv MSG_LE. esplits; eauto.
             erewrite Memory.remove_o; eauto. condtac; ss.
             guardH o. inv PROMISE; ss.
@@ -933,7 +936,7 @@ Module Stable.
             rewrite GET2 in *. inv GET0. inv RELEASED.
             etrans; eauto. eapply STABLE_MEM1; eauto.
       - ii. ss. exploit RELS_WF1; eauto. i. des.
-        exploit Memory.promise_get1; try exact x0; eauto; try by (inv PROMISE; ss). i. des.
+        exploit Memory.promise_get1; try exact x0; eauto; try sfby (inv PROMISE; ss). i. des.
         inv MSG_LE. esplits; eauto.
         erewrite Memory.remove_o; eauto. condtac; ss. guardH o.
         inv PROMISE; ss.
@@ -960,10 +963,10 @@ Module Stable.
       <<NORMAL_MEM2: normal_memory mem2>> /\
       <<STABLE_TVIEW2: stable_tview mem2 (Local.tview lc2)>> /\
       <<STABLE_MEM2: stable_memory (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels) mem2>> /\
-      <<RELS_WF2: ReleaseWrites.wf (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels) 
+      <<RELS_WF2: ReleaseWrites.wf (if Ordering.le Ordering.acqrel ord then (loc, to) :: rels else rels)
                                    (Local.promises lc2) mem2>>.
     Proof.
-      eapply write_step_loc; eauto; ss.
+      eapply write_step_loc; eauto; ss. econs; eauto. econs; eauto.
       - apply View.bot_spec.
     Qed.
 
@@ -993,7 +996,7 @@ Module Stable.
       inv STEP. inv WRITE. ss.
       assert (NORMAL_TVIEW2: normal_tview (TView.write_tview (Local.tview lc1) sc1 loc to ord)).
       { inv NORMAL_TVIEW1.
-        econs; ss; i; try by (apply join_normal_view; ss).
+        econs; ss; i; try (apply join_normal_view; ss).
         unfold LocFun.add. condtac; eauto. subst.
         condtac; apply join_normal_view; ss. }
       assert (STABLE_TVIEW2: stable_tview mem2 (TView.write_tview (Local.tview lc1) sc1 loc to ord)).
@@ -1005,7 +1008,7 @@ Module Stable.
               unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
               condtac; ss; i.
               * subst. congr.
-              * rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+              * rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
                 etrans; [|eapply View.join_l].
                 revert GET. inv PROMISE.
                 { erewrite Memory.add_o; eauto. condtac; ss; i; eauto.
@@ -1031,7 +1034,7 @@ Module Stable.
               unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
               condtac; ss; i.
               * subst. congr.
-              * rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+              * rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
                 etrans; [|eapply View.join_l].
                 revert GET. inv PROMISE.
                 { erewrite Memory.add_o; eauto. condtac; ss; i.
@@ -1058,7 +1061,7 @@ Module Stable.
         { ii. revert GET. ss.
           unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
           condtac; ss; subst; i; try congr.
-          rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+          rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
           etrans; [|apply View.join_l].
           revert GET. inv PROMISE.
           { erewrite Memory.add_o; eauto. condtac; ss; i; eauto.
@@ -1075,7 +1078,7 @@ Module Stable.
         { ii.  revert GET. ss.
           unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
           condtac; ss; subst; i; try congr.
-          rewrite TimeFacts.le_join_l in GET; try by apply Time.bot_spec.
+          rewrite TimeFacts.le_join_l in GET; try apply Time.bot_spec.
           etrans; [|apply View.join_l].
           revert GET. inv PROMISE.
           { erewrite Memory.add_o; eauto. condtac; ss; i; eauto.
@@ -1100,7 +1103,7 @@ Module Stable.
             destruct (Loc.eq_dec loc loc0); subst; try congr.
             ss. unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
             condtac; ss; try congr.
-            rewrite (@TimeFacts.le_join_l _ Time.bot); try by apply Time.bot_spec. i.
+            rewrite (@TimeFacts.le_join_l _ Time.bot); try apply Time.bot_spec. i.
             rewrite <- View.join_assoc.
             etrans; [|apply View.join_l].
             eapply future_stable_view; try eapply GET; try eapply join_stable_view; eauto.
@@ -1116,7 +1119,7 @@ Module Stable.
             destruct (Loc.eq_dec loc loc0); subst; try congr.
             ss. unfold TimeMap.join, TimeMap.singleton, LocFun.add, LocFun.init, LocFun.find.
             condtac; ss; try congr.
-            rewrite (@TimeFacts.le_join_l _ Time.bot); try by apply Time.bot_spec. i.
+            rewrite (@TimeFacts.le_join_l _ Time.bot); try apply Time.bot_spec. i.
             rewrite <- View.join_assoc.
             etrans; [|apply View.join_l].
             eapply future_stable_view; try eapply GET; try eapply join_stable_view; eauto.
@@ -1129,7 +1132,7 @@ Module Stable.
 
       i. des. splits; auto.
       ii. exploit RELS_WF1; eauto. i. des.
-      exploit Memory.promise_get1; try exact x0; eauto; try by (inv PROMISE; ss). i. des. inv MSG_LE.
+      exploit Memory.promise_get1; try exact x0; eauto; try sfby (inv PROMISE; ss). i. des. inv MSG_LE.
       esplits; eauto. s.
       erewrite Memory.remove_o; eauto. condtac; ss. guardH o.
       inv PROMISE; ss.
@@ -1158,7 +1161,7 @@ Module Stable.
       <<STABLE_MEM2: stable_memory rels mem2>> /\
       <<RELS_WF2: ReleaseWrites.wf rels (Local.promises lc2) mem2>>.
     Proof.
-      eapply write_step_other; eauto; ss.
+      eapply write_step_other; eauto; ss. econs; eauto. econs; eauto.
       apply bot_stable_view. apply MEM1.
     Qed.
 
@@ -1229,7 +1232,7 @@ Module Stable.
             apply TimeMap.join_spec.
             { apply TimeMap.join_l. }
             { etrans; [|apply TimeMap.join_r]. apply WF1. }
-        + rewrite View.le_join_l; try by apply View.bot_spec. ss.
+        + rewrite View.le_join_l; try apply View.bot_spec. ss.
       - unfold TView.write_fence_sc. repeat (condtac; ss).
         + eapply join_stable_timemap; ss.
           apply stable_view_stable_timemap.

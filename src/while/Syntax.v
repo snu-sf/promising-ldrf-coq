@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 From Stdlib Require Import List.
 
 From sflib Require Import sflib.

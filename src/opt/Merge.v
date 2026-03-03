@@ -127,10 +127,13 @@ Proof.
   - (* load *)
     clarify. rewrite Const.add_0_r in *.
     exploit sim_local_read; try exact LOCAL; eauto; try refl. i. des.
-    assert (VIEWLE: View.opt_le None releasedr) by eauto.
+    assert (VIEWLE: View.opt_le None releasedr) by (econs; eauto).
     exploit Local.read_step_future; try apply LOCAL1; eauto. i. des.
     exploit Local.read_step_future; try apply STEP_SRC; eauto. i. des.
-    hexploit sim_local_write; try apply VIEWLE; try exact SC; try exact LOCAL0; eauto; try refl. i. des.
+    hexploit sim_local_write; try apply VIEWLE; try exact SC; try exact LOCAL0; eauto; try refl.
+    { econs; eauto. }
+    { econs; eauto. }
+    i. des.
     rewrite SimPromises.unset_bot in *.
     esplits.
     + ss.
@@ -176,8 +179,11 @@ Proof.
     + econs 2. econs 1. econs; eauto.
     + auto.
   - (* store *)
-    hexploit sim_local_write_bot; try exact LOCAL1; try exact SC; eauto; try refl; try by viewtac. i. des.
-    exploit merge_write_read; try exact STEP_SRC; eauto using View.bot_spec. i. des.
+    hexploit sim_local_write_bot; try exact LOCAL1; try exact SC; eauto; try refl; try sfby viewtac. i. des.
+    exploit merge_write_read; try exact STEP_SRC; eauto using View.bot_spec.
+    { econs. }
+    { econs. }
+    i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -217,8 +223,8 @@ Proof.
     exploit Time.middle_spec; eauto.
     { inv LOCAL1. eapply MemoryFacts.write_time_lt. eauto. }
     i. des.
-    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try by viewtac. i. des.
-    exploit merge_write_write_None; try exact STEP_SRC; eauto; try by viewtac. i. des.
+    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try sfby viewtac. i. des.
+    exploit merge_write_write_None; try exact STEP_SRC; eauto; try sfby viewtac. i. des.
     + esplits.
       * ss.
       * econs 2; [|econs 2; eauto].
@@ -279,10 +285,10 @@ Proof.
     exploit Time.middle_spec; eauto.
     { inv LOCAL1. eapply MemoryFacts.write_time_lt. eauto. }
     i. des.
-    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try by viewtac. i. des.
-    exploit merge_write_write; try exact STEP_SRC; eauto; try by viewtac. i. des.
+    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try sfby viewtac. i. des.
+    exploit merge_write_write; try exact STEP_SRC; eauto; try sfby viewtac. i. des.
     exploit Local.promise_step_future; eauto. i. des.
-    exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+    exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
     + esplits.
       * ss.
       * econs 2; [|econs 2; eauto].
@@ -296,7 +302,7 @@ Proof.
         }
       * econs 2. econs 2. econs; [|econs 4]; eauto.
         { econs. econs. s. rewrite ? Const.add_0_r. eauto. }
-        { eapply merge_write_read; try exact STEP2; eauto using View.bot_spec. }
+        { eapply merge_write_read; try exact STEP2; eauto using View.bot_spec. all: econs. }
       * auto.
       * etrans; eauto.
       * etrans; eauto.
@@ -311,7 +317,7 @@ Proof.
         { auto. }
       * econs 2. econs 2. econs; [|econs 4]; eauto.
         { econs. econs. s. rewrite ? Const.add_0_r. eauto. }
-        { eapply merge_write_read; try apply STEP2; eauto using View.bot_spec. }
+        { eapply merge_write_read; try apply STEP2; eauto using View.bot_spec. all: econs. }
       * auto.
       * etrans; eauto.
       * etrans; eauto.
@@ -346,10 +352,10 @@ Proof.
     exploit Time.middle_spec; eauto.
     { inv LOCAL1. eapply MemoryFacts.write_time_lt. eauto. }
     i. des.
-    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try by viewtac. i. des.
-    exploit merge_write_write; try exact STEP_SRC; eauto; try by viewtac. i. des.
+    hexploit sim_local_write_bot; try exact LOCAL0; try exact SC; eauto; try refl; try sfby viewtac. i. des.
+    exploit merge_write_write; try exact STEP_SRC; eauto; try sfby viewtac. i. des.
     + exploit Local.promise_step_future; eauto. i. des.
-      exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+      exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
       esplits.
       * ss.
       * econs 2; [|econs 2; eauto].
@@ -365,7 +371,7 @@ Proof.
         { econs. econs. s.
           instantiate (2 := RegFile.eval_value rf2 v1).
           condtac; [refl|congr]. }
-        { eapply merge_write_read; try exact STEP2; eauto using View.bot_spec. }
+        { eapply merge_write_read; try exact STEP2; eauto using View.bot_spec. all: econs. }
       * auto.
       * etrans; eauto.
       * etrans; eauto.
@@ -382,7 +388,7 @@ Proof.
         { econs. econs. s.
           instantiate (2 := RegFile.eval_value rf2 v1).
           condtac; [refl|congr]. }
-        { eapply merge_write_read; try apply STEP2; eauto using View.bot_spec. }
+        { eapply merge_write_read; try apply STEP2; eauto using View.bot_spec. all: econs. }
       * auto.
       * etrans; eauto.
       * etrans; eauto.
@@ -431,10 +437,10 @@ Proof.
     exploit sim_local_read; try exact LOCAL1;
       try match goal with
           | [|- is_true (Ordering.le _ _)] => refl
-          end; eauto; try refl; try by viewtac. i. des.
-    exploit Local.read_step_future; eauto; try by viewtac. i. des.
+          end; eauto; try refl; try sfby viewtac. i. des.
+    exploit Local.read_step_future; eauto; try sfby viewtac. i. des.
     hexploit sim_local_write_bot; try apply SC; try apply LOCAL2; eauto; try refl. i. des.
-    exploit Local.write_step_future; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit Local.write_step_future; try apply STEP_SRC; eauto; try sfby viewtac. i. des.
     exploit sim_local_read; try exact x0; eauto; try refl. i. des.
     esplits.
     + ss.
@@ -479,7 +485,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL1;
       try match goal with
           | [|- is_true (Ordering.le _ _)] => refl
-          end; eauto; try refl; try by viewtac. i. des.
+          end; eauto; try refl; try sfby viewtac. i. des.
     exploit Local.read_step_future; try exact STEP_SRC; eauto. i. des.
     esplits.
     + ss.
@@ -503,7 +509,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL1;
       try match goal with
           | [|- is_true (Ordering.le _ _)] => refl
-          end; eauto; try refl; try by viewtac. i. des.
+          end; eauto; try refl; try sfby viewtac. i. des.
     exploit Local.read_step_future; eauto. i. des.
     hexploit sim_local_write_bot; try exact LOCAL2; try exact SC; eauto; try refl. i. des.
     exploit merge_write_write_None; try exact STEP_SRC0; eauto.
@@ -511,7 +517,7 @@ Proof.
       inv MSG_TS. ss. }
     i. des.
     + exploit Local.promise_step_future; eauto. i. des.
-      exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+      exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
       exploit reorder_read_promise_diff; try exact STEP_SRC; try exact STEP1; eauto.
       { inv LOCAL2. exploit MemoryFacts.write_time_lt; eauto. ii. inv H.
         eapply Time.lt_strorder. eauto.
@@ -549,7 +555,7 @@ Proof.
           - etrans; eauto. }
         { i. inv PR. }
     + inv STEP1.
-      exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+      exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
       esplits.
       * ss.
       * econs 2; [|econs 2; eauto].
@@ -610,7 +616,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL1;
       try match goal with
           | [|- is_true (Ordering.le _ _)] => refl
-          end; eauto; try refl; try by viewtac. i. des.
+          end; eauto; try refl; try sfby viewtac. i. des.
     exploit Local.read_step_future; eauto. i. des.
     hexploit sim_local_write_bot; try exact LOCAL2; try exact SC; eauto; try refl. i. des.
     exploit merge_write_write; try exact STEP_SRC0; eauto.
@@ -618,7 +624,7 @@ Proof.
       inv MSG_TS. ss. }
     i. des.
     + exploit Local.promise_step_future; eauto. i. des.
-      exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+      exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
       exploit reorder_read_promise_diff; try exact STEP_SRC; try exact STEP1; eauto.
       { inv LOCAL2. exploit MemoryFacts.write_time_lt; eauto. ii. inv H.
         eapply Time.lt_strorder. eauto.
@@ -653,7 +659,7 @@ Proof.
         }
         { i. inv PR. }
     + inv STEP1.
-      exploit Local.write_step_future; try apply STEP2; eauto; try by viewtac. i. des.
+      exploit Local.write_step_future; try apply STEP2; eauto; try sfby viewtac. i. des.
       esplits.
       * ss.
       * econs 2; eauto.

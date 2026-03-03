@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 From Stdlib Require Import List.
 
 From Paco Require Import paco.
@@ -268,7 +268,7 @@ Section SIMTIME.
               { econs; eauto. }
               i. des. ss. inv UNCH.
               set (PROM := (sim_promise_contents PROMS0) ploc pts).
-              rewrite NPROM in *. inv PROM; try by (eapply NPROM0; eauto).
+              rewrite NPROM in *. inv PROM; try sfby (eapply NPROM0; eauto).
             }
             { eapply BOT in Heq. des. eapply PROM; eauto. }
           }
@@ -280,8 +280,8 @@ Section SIMTIME.
       hexploit (list_match_rev tr1). i. des; clarify.
       { eapply Forall2_tail in TRACE1. des. ss.
         exists tr'0, (Thread.local e3), e1, (Thread.mk _ st2 lc2 sc0 memory0). splits.
-        { eapply Trace.steps_trans; eauto. }
-        { eauto. }
+        { eapply Trace.steps_trans; eauto. econs; eauto. econs; eauto. }
+        { eauto. econs; eauto. econs; eauto. }
         { inv READING; inv EVT; econs; eauto. }
         { eapply Forall_app; eauto. econs; eauto. ss.
           inv READING; inv EVT; eauto. }
@@ -304,7 +304,7 @@ Section SIMTIME.
         eapply Trace.steps_separate in STEPS0. des.
         exists l1'0, t, t0, th1. splits.
         { eauto. }
-        { esplits. eapply Trace.steps_trans; eauto. }
+        { esplits. eapply Trace.steps_trans; eauto. econs; eauto. econs; eauto. }
         { inv READING; inv EVT0; econs; eauto. }
         { eapply Forall_app_inv in SILENT0. des. auto. }
         { eapply Forall_app_inv in FORALL1. des. auto. }

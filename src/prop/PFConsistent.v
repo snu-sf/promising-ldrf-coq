@@ -43,8 +43,14 @@ Proof.
   ginduction STEP; eauto.
   i. exploit IHSTEP; eauto. i. des.
   exists (Thread.mk _ (Thread.state e1') (Thread.local x) (Thread.sc x) (Thread.memory x)).
-  inv x0; inv STEP0. inv LOCAL. inv LOCAL0.
-  inv H. inv USTEP. inv STEP0.
+  match goal with
+  | HFAIL: Thread.step true ThreadEvent.failure _ _ |- _ =>
+      inv HFAIL; inv STEP0; inv LOCAL; inv LOCAL0
+  end.
+  match goal with
+  | HSTEP: union (@Thread.step lang false) _ _ |- _ =>
+      inv HSTEP; inv USTEP; inv STEP0
+  end.
   econs 2; eauto. econs; eauto. econs; eauto. econs; eauto.
   ss. eapply promise_step_promise_consistent; eauto.
 Qed.

@@ -38,7 +38,7 @@ Proof.
     + esplits. econs; [|econs 1]; eauto. econs. econs.
     + hexploit progress_read_step; eauto. i. des.
       esplits. econs; [|econs 2]; eauto. econs. econs.
-    + hexploit progress_write_step; eauto.
+    + hexploit progress_write_step; eauto; try (econs; eauto; refl).
       { apply Time.incr_spec. }
       { i. rewrite PROMISES1. apply Memory.bot_nonsynch_loc. }
       i. des. esplits. econs; [|econs 3]; eauto. econs. econs.
@@ -52,8 +52,9 @@ Proof.
       esplits. econs; [|econs 6]; eauto. econs. econs.
     + hexploit Local.bot_promise_consistent; eauto. i.
       esplits. econs; [|econs 7]; eauto. econs. econs.
+      econs; eauto.
   - esplits. econs; [|econs 1]; eauto. econs.
   - esplits. econs; [|econs 1]; eauto. econs.
-Grab Existential Variables.
+Unshelve.
   { auto. }
 Qed.

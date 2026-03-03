@@ -211,15 +211,13 @@ Module Configuration.
       (STEP: step e tid c1 c2)
       (EVENT: e <> MachineEvent.failure)
   .
-  Hint Constructors normal_step.
-
+  Hint Constructors normal_step : core.
   Inductive all_step (c1 c2: t): Prop :=
   | all_step_intro
       e tid
       (STEP: step e tid c1 c2)
   .
-  Hint Constructors all_step.
-
+  Hint Constructors all_step : core.
   Inductive opt_step: forall (e: MachineEvent.t) (tid: Ident.t) (c1 c2: t), Prop :=
   | step_none
       tid c:
@@ -229,16 +227,14 @@ Module Configuration.
       (STEP: step e tid c1 c2):
       opt_step e tid c1 c2
   .
-  Hint Constructors opt_step.
-
+  Hint Constructors opt_step : core.
   Definition tau_step := union (step MachineEvent.silent).
 
   Definition steps_failure (c1: t): Prop :=
     exists tid c2 c3,
       <<STEPS: rtc tau_step c1 c2>> /\
       <<FAILURE: step MachineEvent.failure tid c2 c3>>.
-  Hint Unfold steps_failure.
-
+  Hint Unfold steps_failure : core.
   Inductive has_promise (c:t): Prop :=
   | has_promise_intro
       tid st lc loc from to msg
@@ -302,7 +298,7 @@ Module Configuration.
     - exploit THREADS; ss; eauto. i.
       exploit Thread.rtc_tau_step_future; eauto. s. i. des.
       exploit Thread.step_future; eauto. s. i. des.
-      splits; [|by etrans; eauto|by etrans; eauto].
+      splits; [|etrans; eauto|etrans; eauto].
       econs; ss. econs.
       + i. simplify.
         * exploit THREADS; try apply TH1; eauto. i. des.
@@ -322,7 +318,7 @@ Module Configuration.
     - exploit THREADS; ss; eauto. i.
       exploit Thread.rtc_tau_step_future; eauto. s. i. des.
       exploit Thread.step_future; eauto. s. i. des.
-      splits; [|by etrans; eauto|by etrans; eauto].
+      splits; [|etrans; eauto|etrans; eauto].
       econs; ss. econs.
       + i. simplify.
         * exploit THREADS; try apply TH1; eauto. i. des.

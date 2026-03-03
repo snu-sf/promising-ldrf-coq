@@ -130,7 +130,7 @@ Proof.
     + eauto.
     + right. econs; eauto. etrans; eauto.
   - (* load *)
-    exploit sim_local_read; (try by etrans; eauto); eauto; try refl. i. des.
+    exploit sim_local_read; (try sfby etrans; eauto); eauto; try refl. i. des.
     exploit reorder_read_read; try exact READ; try exact STEP_SRC; eauto. i. des.
     esplits.
     + ss.
@@ -147,8 +147,8 @@ Proof.
       * apply RegSet.singleton_spec. eauto.
   - (* update-load *)
     guardH ORDW2.
-    exploit sim_local_read; (try by etrans; eauto); eauto; try refl. i. des.
-    exploit reorder_read_read; try exact READ; try exact STEP_SRC; try by eauto. i. des.
+    exploit sim_local_read; (try sfby etrans; eauto); eauto; try refl. i. des.
+    exploit reorder_read_read; try exact READ; try exact STEP_SRC; try sfby eauto. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -169,8 +169,8 @@ Proof.
   - (* store *)
     guardH ORD.
     hexploit sim_local_write_bot; try exact LOCAL1; try exact SC;
-      try exact WF2; try refl; eauto; try by viewtac. i. des.
-    exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try by viewtac. i. des.
+      try exact WF2; try refl; eauto; try viewtac. i. des.
+    exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.

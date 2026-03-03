@@ -82,5 +82,13 @@ Lemma sim_future
   sim ths_src sc2_src mem2_src ths_tgt sc2_tgt mem2_tgt.
 Proof.
   pfold. ii.
-  punfold SIM. exploit SIM; (try by etrans; eauto); eauto.
+  punfold SIM.
+  exploit (SIM _ _ _ _ SC1 MEMORY1 WF_SRC WF_TGT).
+  { etrans; eauto. }
+  { etrans; eauto. }
+  { etrans; eauto. }
+  { etrans; eauto. }
+  intros [SIM_TERMINAL SIM_STEP]. splits.
+  - i. eapply SIM_TERMINAL; eauto.
+  - i. eapply SIM_STEP; eauto.
 Qed.

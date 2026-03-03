@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 From Stdlib Require Import Classical.
 
 From Paco Require Import paco.
@@ -334,7 +334,7 @@ Section PredStep.
   Proof.
     split; i.
     - ginduction H; i.
-      + exists []. splits; eauto.
+      + exists []. splits; econs; eauto.
       + des. inv H. inv TSTEP. exists (((Thread.local x), e)::tr). splits.
         * inv STEP. econs; eauto.
         * i. ss. des; clarify. eauto.
@@ -402,7 +402,7 @@ Section PredStep.
       exists (times: Loc.t -> list Time.t),
         (<<EVT: wf_time_evt (fun loc ts => List.In ts (times loc)) e >>).
   Proof.
-    destruct e; ss; try by (exists (fun _ => []); splits; auto).
+    destruct e; ss; try (exists (fun _ => []); splits; econs; auto).
     { exists (fun loc' => if Loc.eq_dec loc' loc then [from; to] else []).
       des_ifs; ss; auto. }
     { exists (fun loc' => if Loc.eq_dec loc' loc then [from; to] else []).
@@ -445,6 +445,5 @@ Section PredStep.
       (STEP: pred_step P e t0 t1)
     :
       opt_pred_step P e t0 t1.
-  Hint Constructors opt_pred_step.
-
+  Hint Constructors opt_pred_step : core.
 End PredStep.

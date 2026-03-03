@@ -107,7 +107,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL0; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -124,7 +124,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL0; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -140,7 +140,7 @@ Proof.
     hexploit sim_local_write_bot; try exact LOCAL1; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_write; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_write; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -158,13 +158,13 @@ Proof.
     exploit sim_local_read; try exact LOCAL1; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     exploit Local.read_step_future; eauto. i. des.
     exploit Local.fence_step_future; eauto. i. des.
     generalize LOCAL3. i. rewrite LOCAL0 in LOCAL3.
     generalize SC0. i. rewrite SC in SC1.
     hexploit sim_local_write_bot; try exact LOCAL2; try apply SC1; eauto; try refl; viewtac. i. des.
-    exploit reorder_fence_write; try apply STEP2; try apply STEP_SRC0; eauto; try by viewtac. i. des.
+    exploit reorder_fence_write; try apply STEP2; try apply STEP_SRC0; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.

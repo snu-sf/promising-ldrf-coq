@@ -77,9 +77,10 @@ Lemma future_fence_step
       (STEP: Local.fence_step lc1 sc1 ordr ordw lc2 sc2):
   Local.fence_step lc1 sc1' ordr ordw lc2 sc1'.
 Proof.
-  inv STEP.
-  erewrite TViewFacts.write_fence_tview_acqrel; auto.
-  erewrite <- TViewFacts.write_fence_sc_acqrel at 2; eauto.
+  inv STEP. subst.
+  econs; eauto.
+  - f_equal. apply TViewFacts.write_fence_tview_acqrel; auto.
+  - symmetry. apply TViewFacts.write_fence_sc_acqrel; auto.
 Qed.
 
 
@@ -115,7 +116,7 @@ Proof.
       exploit CLOSED; try exact GET0. i. des. f_equal.
       inv MSG_WF. inv MSG_WF0.
       apply TView.antisym; apply ReorderTView.read_read_tview;
-        (try by apply WF0); eauto.
+        (try apply WF0); eauto.
 Qed.
 
 Lemma reorder_read_promise
@@ -138,10 +139,20 @@ Proof.
   exploit Memory.promise_future; try exact PROMISE; try apply WF0; eauto. i. des.
   destruct (Memory.op_kind_is_cancel kind2) eqn:KIND.
   { destruct kind2; ss. inv PROMISE.
-    esplits; [eauto|..].
-    - econs; eauto.
-      erewrite Memory.remove_o; eauto. condtac; ss; eauto.
-      des. subst. exploit Memory.remove_get0; try exact MEM. i. des. congr.
+    esplits.
+    - econs.
+      + econs 4; eauto.
+      + exact CLOSED.
+      + refl.
+    - assert (GET2: Memory.get loc1 ts1 mem2 = Some (from, Message.concrete val1 released1)).
+      { erewrite Memory.remove_o; eauto. condtac; ss; eauto.
+        des. subst. exploit Memory.remove_get0; try exact MEM. i. des. congr.
+      }
+      econs.
+      + exact GET2.
+      + eauto.
+      + eauto.
+      + eauto.
     - refl.
     - s. econs; ss.
       + apply TViewFacts.read_tview_mon; try refl; try apply WF0; eauto.
@@ -149,9 +160,11 @@ Proof.
       + apply SimPromises.sem_bot.
   }
   exploit Memory.promise_get1; eauto. i. des. inv MSG_LE.
-  esplits; eauto.
+  esplits.
+  - econs; eauto.
   - econs; eauto.
     s. eapply TViewFacts.readable_mon; eauto; try refl.
+  - exact RELEASED.
   - s. econs; ss.
     + apply TViewFacts.read_tview_mon; try refl; try apply WF0; eauto.
       inv MEM0. exploit CLOSED0; eauto. i. des. inv MSG_WF. auto.
@@ -174,8 +187,12 @@ Lemma reorder_read_promise_diff
     <<STEP2: Local.read_step lc1' mem2 loc1 ts1 val1 released1 ord1 lc2>>.
 Proof.
   inv STEP1. inv STEP2. ss.
-  exploit MemoryFacts.promise_get1_diff; eauto. i. des.
-  esplits; eauto.
+  exploit (MemoryFacts.promise_get1_diff PROMISE GET).
+  { exact (fun EQ => DIFF (eq_sym EQ)). }
+  i. des.
+  exists (Local.mk (Local.tview lc0) promises2). splits.
+  - econs; eauto.
+  - econs; eauto.
 Qed.
 
 Lemma reorder_read_fulfill
@@ -245,8 +262,8 @@ Proof.
   { ii. inv H. congr. }
   i. des.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit reorder_read_fulfill; try exact STEP5; try exact STEP3; eauto; try by viewtac. i. des.
-  exploit promise_fulfill_write_sim_memory; try exact x4; try exact STEP6; eauto; try by viewtac.
+  exploit reorder_read_fulfill; try exact STEP5; try exact STEP3; eauto; try viewtac. i. des.
+  exploit promise_fulfill_write_sim_memory; try exact x4; try exact STEP6; eauto; try viewtac.
   { i. hexploit ORD0; eauto. i. des.
     splits; auto. inv STEP1. auto.
   }
@@ -365,7 +382,7 @@ Proof.
     + s. unfold View.singleton_ur_if.
       econs; repeat (try condtac; try splits; aggrtac; eauto; try apply WRITABLE;
                      unfold TimeMap.singleton, LocFun.add in *);
-        (try by inv WRITABLE; eapply TimeFacts.le_lt_lt; eauto; aggrtac).
+        (try inv WRITABLE; eapply TimeFacts.le_lt_lt; eauto; aggrtac).
 Qed.
 
 Lemma reorder_fulfill_promise
@@ -643,13 +660,17 @@ Proof.
   exploit Local.read_step_future; try exact STEP1; eauto. i. des.
   exploit fulfill_step_future; try exact STEP2; eauto. i. des.
   exploit reorder_fulfill_fulfill; try exact STEP2; try exact STEP3; eauto. i. des.
-  exploit fulfill_step_future; try exact STEP0; eauto; try by viewtac. i. des.
-  exploit reorder_read_fulfill; try exact STEP1; try exact STEP0; eauto; try by viewtac. i. des.
-  exploit fulfill_step_future; try exact STEP5; eauto; try by viewtac. i. des.
-  exploit Local.read_step_future; try exact STEP6; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try exact STEP0; eauto; try viewtac. i. des.
+  exploit reorder_read_fulfill; try exact STEP1; try exact STEP0; eauto; try viewtac. i. des.
+  exploit fulfill_step_future; try exact STEP5; eauto; try viewtac. i. des.
+  exploit Local.read_step_future; try exact STEP6; eauto; try viewtac. i. des.
   exploit sim_local_fulfill_bot; try exact STEP4; try exact LOCAL0; try refl; eauto. i. des.
-  esplits; eauto.
-  etrans; eauto.
+  exists lc1'0, lc2'0, lc2_src, sc1', sc2_src. splits.
+  - exact STEP5.
+  - exact STEP6.
+  - exact STEP_SRC.
+  - etrans; eauto.
+  - etrans; eauto.
 Qed.
 
 Lemma reorder_update_write
@@ -898,7 +919,7 @@ Proof.
     + apply TViewFacts.write_fence_sc_mon; [|refl|refl].
       apply ReorderTView.read_fence_write_tview; auto. apply WF0.
     + eapply ReorderTView.write_fence_write_sc; auto.
-Grab Existential Variables.
+Unshelve.
   { apply TimeMap.bot. }
 Qed.
 

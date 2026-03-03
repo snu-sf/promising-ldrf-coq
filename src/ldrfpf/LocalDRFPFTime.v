@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -214,10 +214,10 @@ Proof.
     - econs; eauto. ii. exploit PF; eauto. ss.
     - destruct (L loc) eqn:LOC; eauto.
       + econs 3; eauto.
-      + econs 2; eauto. clarify.
+      + econs 2; eauto.
     - destruct (L loc) eqn:LOC; eauto.
       + econs 1; eauto.
-      + econs 2; eauto. clarify.
+      + econs 2; eauto.
   }
   { i. unfold option_rel, language. des_ifs.
     destruct p as [[lang st] [tview prom]]. econs; eauto. econs; eauto.
@@ -231,6 +231,8 @@ Proof.
         + inv JWF. ss. eapply REL in Heq. ss.
           eapply Heq in EQ. right. ii. rewrite H in *. clarify.
       - econs; eauto. econs.
+      - econs; eauto.
+      - econs; eauto.
     }
   }
   { i. splits; ss. }

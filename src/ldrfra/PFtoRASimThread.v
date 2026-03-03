@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -43,16 +43,14 @@ Module PFtoRASimThread.
         (NORMAL_TVIEW: Stable.normal_tview L (Local.tview (Thread.local e)))
         (NORMAL_MEMORY: Stable.normal_memory L (Thread.memory e))
     .
-    Hint Constructors normal_thread.
-
+    Hint Constructors normal_thread : core.
     Inductive stable_thread (rels: ReleaseWrites.t) (e: Thread.t lang): Prop :=
     | stable_thread_intro
         (STABLE_TVIEW: Stable.stable_tview L (Thread.memory e) (Local.tview (Thread.local e)))
         (STABLE_SC: Stable.stable_timemap L (Thread.memory e) (Thread.sc e))
         (STABLE_MEMORY: Stable.stable_memory L rels (Thread.memory e))
     .
-    Hint Constructors stable_thread.
-
+    Hint Constructors stable_thread : core.
     Lemma future_normal_thread
           e sc' mem'
           (NORMAL: normal_thread e)
@@ -139,8 +137,7 @@ Module PFtoRASimThread.
         (LOCAL: sim_local rels lc_src lc_tgt):
         sim_statelocal rels (existT _ lang st, lc_src) (existT _ lang st, lc_tgt)
     .
-    Hint Constructors sim_statelocal.
-
+    Hint Constructors sim_statelocal : core.
     Inductive sim_thread (rels: ReleaseWrites.t) (e_src e_tgt: Thread.t lang): Prop :=
     | sim_thread_intro
         (STATE: (Thread.state e_src) = (Thread.state e_tgt))
@@ -148,8 +145,7 @@ Module PFtoRASimThread.
         (SC: (Thread.sc e_src) = (Thread.sc e_tgt))
         (MEMORY: sim_memory rels (Thread.memory e_src) (Thread.memory e_tgt))
     .
-    Hint Constructors sim_thread.
-
+    Hint Constructors sim_thread : core.
 
     Lemma sim_tview_write_released
           tview_src tview_tgt
@@ -203,7 +199,7 @@ Module PFtoRASimThread.
           (CLOSED: Memory.closed_opt_view view mem_src):
       Memory.closed_opt_view view mem_tgt.
     Proof.
-      inv CLOSED; eauto using sim_memory_closed_view_src.
+      inv CLOSED; econs; eauto using sim_memory_closed_view_src.
     Qed.
 
     Lemma sim_memory_closed_message_src
@@ -212,7 +208,7 @@ Module PFtoRASimThread.
           (CLOSED: Memory.closed_message msg mem_src):
       Memory.closed_message msg mem_tgt.
     Proof.
-      inv CLOSED; eauto using sim_memory_closed_opt_view_src.
+      inv CLOSED; econs; eauto using sim_memory_closed_opt_view_src.
     Qed.
 
     Lemma sim_memory_closed_timemap_tgt
@@ -242,7 +238,7 @@ Module PFtoRASimThread.
           (CLOSED: Memory.closed_opt_view view mem_tgt):
       Memory.closed_opt_view view mem_src.
     Proof.
-      inv CLOSED; eauto using sim_memory_closed_view_tgt.
+      inv CLOSED; econs; eauto using sim_memory_closed_view_tgt.
     Qed.
 
     Lemma sim_memory_closed_message_tgt
@@ -251,7 +247,7 @@ Module PFtoRASimThread.
           (CLOSED: Memory.closed_message msg mem_tgt):
       Memory.closed_message msg mem_src.
     Proof.
-      inv CLOSED; eauto using sim_memory_closed_opt_view_tgt.
+      inv CLOSED; econs; eauto using sim_memory_closed_opt_view_tgt.
     Qed.
 
     Lemma sim_memory_add
@@ -710,18 +706,18 @@ Module PFtoRASimThread.
       rewrite GET0 in *. inv GET_SRC.
       inv PLN; cycle 1.
       { (* read from cur view *)
-        inv H. left. splits; ss.
+        inv H. left. splits; ss; try sfby econs.
         - econs; ss. rewrite LOC.
           erewrite Stable.stable_tview_read_tview; eauto; try apply WF1_SRC.
           rewrite CUR in *.
           erewrite Stable.stable_tview_read_tview; eauto; try apply WF1_TGT.
           econs; eauto.
-        - destruct released_src; ss. econs.
+        - destruct released_src; ss; econs.
           inv STABLE_TVIEW1_SRC. exploit CUR1; eauto. i.
           etrans; eauto.
           do 2 (etrans; [|apply View.join_l]).
           refl.
-        - destruct released_tgt; ss. econs.
+        - destruct released_tgt; ss; econs.
           inv STABLE_TVIEW1_TGT.
           rewrite <- CUR in *. exploit CUR1; eauto. i.
           etrans; eauto.
@@ -754,17 +750,15 @@ Module PFtoRASimThread.
         rewrite GET_SRC, GET_TGT in *. inv GET0. inv GET.
         econs; ss.
         + replace (Ordering.join ord Ordering.acqrel) with ord by (destruct ord; ss).
-          condtac; try by (destruct ord; ss).
-          rewrite CUR. refl.
+          condtac; try (destruct ord; ss); rewrite CUR; refl.
         + replace (Ordering.join ord Ordering.acqrel) with ord by (destruct ord; ss).
-          condtac; try by (destruct ord; ss).
-          rewrite ACQ. refl.
-      - repeat (condtac; ss); try by (destruct ord; ss).
-        destruct released_src; ss. econs.
-        etrans; [|eapply View.join_r]. refl.
-      - repeat (condtac; ss); try by (destruct ord; ss).
-        destruct released_tgt; ss. econs.
-        etrans; [|eapply View.join_r]. refl.
+          condtac; try (destruct ord; ss); rewrite ACQ; refl.
+      - repeat (condtac; ss); try sfby (destruct ord; ss).
+        all: destruct released_src; ss; econs.
+        all: etrans; [|eapply View.join_r]; refl.
+      - repeat (condtac; ss); try sfby (destruct ord; ss).
+        all: destruct released_tgt; ss; econs.
+        all: etrans; [|eapply View.join_r]; refl.
       - exploit Stable.read_step_loc_ra; try apply STEP_TGT0; eauto.
         { ii. rewrite <- PROMISES. split; eauto.
           exploit REL_WRITES; eauto. i. des. eauto. }
@@ -909,7 +903,7 @@ Module PFtoRASimThread.
               revert GET_SRC. erewrite Memory.add_o; eauto.
               condtac; ss; eauto. i. des. inv GET_SRC.
               esplits; eauto. econs. condtac; ss.
-              unfold TView.write_released. repeat (condtac; ss). econs.
+              unfold TView.write_released. repeat (condtac; ss); try econs.
               inv TVIEW. rewrite CUR.
               specialize (REL loc). des_ifs.
               apply View.join_spec.
@@ -921,7 +915,7 @@ Module PFtoRASimThread.
               revert GET_TGT. erewrite Memory.add_o; eauto.
               condtac; ss; eauto. i. des. inv GET_TGT.
               esplits; eauto. econs. condtac; ss.
-              unfold TView.write_released. repeat (condtac; ss). econs.
+              unfold TView.write_released. repeat (condtac; ss); try econs.
               inv TVIEW. rewrite CUR.
               specialize (REL loc). des_ifs.
               apply View.join_spec.
@@ -1016,7 +1010,7 @@ Module PFtoRASimThread.
               repeat condtac; ss; eauto; i.
               { des. subst. inv GET_SRC.
                 esplits; eauto. econs. condtac; ss.
-                unfold TView.write_released. repeat (condtac; ss). econs.
+                unfold TView.write_released. repeat (condtac; ss); try econs.
                 inv TVIEW. rewrite CUR.
                 specialize (REL loc). des_ifs.
                 apply View.join_spec.
@@ -1031,7 +1025,7 @@ Module PFtoRASimThread.
               repeat condtac; ss; eauto; i.
               { des. subst. inv GET_TGT.
                 esplits; eauto. econs. condtac; ss.
-                unfold TView.write_released. repeat (condtac; ss). econs.
+                unfold TView.write_released. repeat (condtac; ss); try econs.
                 inv TVIEW. rewrite CUR.
                 specialize (REL loc). des_ifs.
                 apply View.join_spec.
@@ -1144,7 +1138,7 @@ Module PFtoRASimThread.
             revert GET_SRC. erewrite Memory.add_o; eauto.
             condtac; ss; eauto. i. des. inv GET_SRC.
             esplits; eauto. econs. condtac; ss.
-            unfold TView.write_released. repeat (condtac; ss). econs.
+            unfold TView.write_released. repeat (condtac; ss); try econs.
             inv TVIEW. rewrite CUR.
             specialize (REL loc). des_ifs.
             apply View.join_spec.
@@ -1160,7 +1154,7 @@ Module PFtoRASimThread.
             revert GET_TGT. erewrite Memory.add_o; eauto.
             condtac; ss; eauto. i. des. inv GET_TGT.
             esplits; eauto. econs. condtac; ss.
-            unfold TView.write_released. repeat (condtac; ss). econs.
+            unfold TView.write_released. repeat (condtac; ss); try econs.
             inv TVIEW. rewrite CUR.
             specialize (REL loc). des_ifs.
             apply View.join_spec.
@@ -1239,7 +1233,7 @@ Module PFtoRASimThread.
             repeat condtac; ss; eauto; i.
             { des. subst. inv GET_SRC.
               esplits; eauto. econs. condtac; ss.
-              unfold TView.write_released. repeat (condtac; ss). econs.
+              unfold TView.write_released. repeat (condtac; ss); try econs.
               unfold LocFun.add. condtac; ss.
               inv TVIEW. rewrite CUR.
               specialize (REL loc). des_ifs.
@@ -1257,7 +1251,7 @@ Module PFtoRASimThread.
             repeat condtac; ss; eauto; i.
             { des. subst. inv GET_TGT.
               esplits; eauto. econs. condtac; ss.
-              unfold TView.write_released. repeat (condtac; ss). econs.
+              unfold TView.write_released. repeat (condtac; ss); try econs.
               unfold LocFun.add. condtac; ss.
               inv TVIEW. rewrite CUR.
               specialize (REL loc). des_ifs.
@@ -1334,17 +1328,17 @@ Module PFtoRASimThread.
       hexploit sim_memory_stable_memory; eauto. intro STABLE_MEM1_TGT.
       exploit write_step_loc_aux; try exact STEP_TGT; try exact RELEASEDM_SRC; eauto. i. des.
       exploit Stable.write_step_loc; try exact STEP_TGT; eauto.
-      { destruct releasedm_tgt; ss; try by apply View.bot_spec.
+      { destruct releasedm_tgt; ss; try apply View.bot_spec.
         inv RELEASEDM_TGT. ss. }
       i. des.
       dup STEP_SRC. inv STEP_SRC.
       exploit Stable.write_step_loc; try exact STEP; eauto.
-      { destruct releasedm_src; ss; try by apply View.bot_spec.
+      { destruct releasedm_src; ss; try apply View.bot_spec.
         inv RELEASEDM_SRC. ss. }
       i. des.
       esplits; eauto.
       destruct (L loc); ss.
-      revert STABLE_MEM0. condtac; ss; try by (destruct ord; ss). i.
+      revert STABLE_MEM0. condtac; ss; try sfby (destruct ord; ss). i.
       condtac; ss. eauto using Stable.stable_memory_tail.
     Qed.
 
@@ -1365,7 +1359,7 @@ Module PFtoRASimThread.
         <<LC2: sim_local rels lc2_src lc2_tgt>> /\
         <<MEM2: sim_memory rels mem2_src mem2_tgt>>.
     Proof.
-      destruct (L loc) eqn:LOC'; try by congr.
+      destruct (L loc) eqn:LOC'; try congr.
       destruct lc1_src, lc1_tgt.
       inv LC1. inv STEP_TGT. inv WRITE. ss. subst.
       exploit promise; try exact PROMISE; eauto; try congr.
@@ -1375,7 +1369,7 @@ Module PFtoRASimThread.
       - econs; [des_ifs|].
         econs; ss.
         { inv TVIEW. rewrite CUR. ss. }
-        erewrite sim_tview_write_released; eauto. congr.
+        erewrite sim_tview_write_released; eauto. econs; eauto.
       - econs; ss.
         + inv TVIEW. econs; ss; try congr.
           i. unfold LocFun.add.
@@ -1550,8 +1544,7 @@ Module PFtoRASimThread.
     | sim_event_failure:
         sim_event ThreadEvent.failure ThreadEvent.failure
     .
-    Hint Constructors sim_event.
-
+    Hint Constructors sim_event : core.
     Lemma thread_step
           rels e1_src e1_tgt
           pf e_tgt e2_tgt
@@ -1598,9 +1591,10 @@ Module PFtoRASimThread.
         + econs 1.
           * econs; eauto.
           * ii. inv PROMISE0.
-        + left. esplits; eauto.
-          econs; ss; eauto.
-          eapply Stable.future_stable_view; try apply STABLE_SC; eauto.
+        + left. esplits; ss.
+          econs; ss; try eauto.
+          eapply Stable.future_stable_view; try apply STABLE_SC.
+          { econs; exact SC1_SRC. }
           exploit Local.promise_step_future; try exact STEP_SRC; eauto. i. des. ss.
       - (* silent step *)
         esplits.
@@ -1620,23 +1614,38 @@ Module PFtoRASimThread.
           * left. esplits; ss.
       - (* write step *)
         destruct (L loc) eqn:LOC.
-        + hexploit write_step_loc; try exact LOCAL0; eauto; ss. i. des.
+        + eapply mp.
+          { eapply (@write_step_loc rels lc1_src mem1_src None);
+            try exact LOCAL1; try exact LOCAL0; eauto.
+            all: try ss. all: try econs. }
+          i. des.
           esplits.
           * econs 2. econs; [|econs 3]; eauto.
           * left. rewrite REL in *. unfold ReleaseWrites.append. ss. rewrite LOC.
             esplits; ss. econs; ss. inv STEP_SRC.
-            exploit Local.write_step_future; try eapply STEP; eauto. i. des.
+            exploit Local.write_step_future; try eapply STEP; eauto.
+            { econs 2. } { econs. }
+            i. des.
             inv STEP. ss.
-            eapply Stable.future_stable_view; try exact STABLE_SC; eauto.
-        + hexploit write_step_other; try exact LOCAL0; eauto; ss; try congr.
-          { apply Stable.bot_stable_view. ss. }
+            eapply Stable.future_stable_view; try exact STABLE_SC.
+            { econs; exact SC1_SRC. }
+            ss.
+        + eapply mp.
+          { eapply write_step_other; try exact LOCAL1; try exact LOCAL0; eauto.
+            all: try (econs 2). all: try ss.
+            all: try congr.
+            all: try (apply Stable.bot_stable_view; ss). }
           i. des. esplits.
           * econs 2. econs; [|econs 3]; eauto.
           * left. unfold ReleaseWrites.append. ss. rewrite LOC.
             esplits; ss. econs; ss. inv STEP_SRC.
-            exploit Local.write_step_future; try eapply STEP; eauto. i. des.
+            exploit Local.write_step_future; try eapply STEP; eauto.
+            { econs 2. } { econs. }
+            i. des.
             inv STEP. ss.
-            eapply Stable.future_stable_view; try exact STABLE_SC; eauto.
+            eapply Stable.future_stable_view; try exact STABLE_SC.
+            { econs; exact SC1_SRC. }
+            ss.
       - (* update step *)
         destruct (L loc) eqn:LOC.
         + exploit read_step_loc; try exact LOCAL0; eauto. i. des.
@@ -1812,7 +1821,7 @@ Module PFtoRASimThread.
           exploit Local.read_step_future; try exact STEP; eauto. i. des.
           hexploit write_step_other; try exact LOCAL2; eauto; try congr.
           { inv STEP. ss. destruct releasedr; ss. eauto. }
-          { inv STEP. ss. destruct releasedr; ss; try by apply Stable.bot_stable_view.
+          { inv STEP. ss. destruct releasedr; ss; try sfby (apply Stable.bot_stable_view).
             eapply STABLE_MEMORY; eauto. left. congr. }
           i. des. esplits.
           * econs 2. econs; [|econs 4]; eauto.
@@ -1822,6 +1831,7 @@ Module PFtoRASimThread.
             exploit Local.write_step_future; try exact STEP0; eauto. i. des.
             inv STEP0. ss.
             eapply Stable.future_stable_view; try eapply STABLE_SC; eauto.
+            econs; eauto.
       - (* fence step *)
         exploit fence_step; try exact LOCAL1; eauto. i. des.
         esplits.
@@ -1873,7 +1883,8 @@ Module PFtoRASimThread.
       + econs 1. econs 1. econs; eauto.
       + eauto.
       + econs; ss; eauto.
-        eapply Stable.future_stable_view; try apply STABLE_SC; eauto.
+        eapply Stable.future_stable_view; try apply STABLE_SC.
+        { econs; exact SC1_SRC. }
         exploit Local.promise_step_future; try exact STEP_SRC; eauto. i. des. ss.
       + eauto.
       + eauto.
@@ -1913,7 +1924,8 @@ Module PFtoRASimThread.
       + econs 1. econs 1. econs; eauto.
       + eauto.
       + econs; ss; eauto.
-        eapply Stable.future_stable_view; try apply STABLE_SC; eauto.
+        eapply Stable.future_stable_view; try apply STABLE_SC.
+        { econs; exact SC1_SRC. }
         exploit Local.promise_step_future; try exact STEP_SRC; eauto. i. des. ss.
       + eauto.
       + eauto.

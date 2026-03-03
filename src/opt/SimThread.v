@@ -344,7 +344,7 @@ Lemma sim_thread_future
   sim_thread sim_terminal st_src lc_src sc2_src mem2_src st_tgt lc_tgt sc2_tgt mem2_tgt.
 Proof.
   pfold. ii.
-  punfold SIM. exploit SIM; (try by etrans; eauto); eauto.
+  punfold SIM. exploit SIM; (try sfby etrans; eauto); eauto.
 Qed.
 
 

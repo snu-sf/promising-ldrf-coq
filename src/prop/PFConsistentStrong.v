@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -129,20 +129,40 @@ Lemma pf_consistent_pf_consistent_strong lang (th: Thread.t lang)
 Proof.
   assert (INHABITED: Memory.inhabited (Thread.memory th)).
   { inv MEM. auto. }
-  ii. exploit Memory.max_concrete_timemap_exists; eauto. intros MAX. des.
-  ii. exploit Memory.max_concrete_timemap_exists.
+  assert (FAILSTEP:
+            forall e2 e3
+              (STEP: Thread.step true ThreadEvent.failure e2 e3),
+              exists st',
+                (<<LOCAL: Local.failure_step (Thread.local e2)>>) /\
+                (<<FAILURE: Language.step lang ProgramEvent.failure (Thread.state e2) st'>>)).
+  { i.
+    repeat
+      match goal with
+      | HSTEP: Thread.promise_step _ ThreadEvent.failure _ _ |- _ => inv HSTEP
+      | HSTEP: Thread.step _ ThreadEvent.failure _ _ |- _ => inv HSTEP
+      | HPROG: Thread.program_step ThreadEvent.failure _ _ |- _ => inv HPROG
+      | HLOCAL: Local.program_step ThreadEvent.failure _ _ _ _ _ _ |- _ => inv HLOCAL
+      end.
+    eauto. }
+  intros mem1 sc1 CAP.
+  exploit Memory.max_concrete_timemap_exists; eauto. intros MAX. des.
+  exploit Memory.max_concrete_timemap_exists.
   { eapply le_inhabited; eauto. eapply Memory.cap_le; eauto. refl. }
   i. des. exploit CONSISTENT; eauto. i.
 
-  assert (exists e2,
+  assert (EX: exists e2,
              (<<STEPS: rtc (tau (Thread.step true))
                            (Thread.mk _ (Thread.state th) (Thread.local th)
                                       tm0 mem1) e2 >>) /\
              (<<NORESERVES: no_reserves (Local.promises (Thread.local e2))>>) /\
              (__guard__ ((exists e3, (<< FAILURE: Thread.step true ThreadEvent.failure e2 e3 >>)) \/
                          (<<PROMISES: Local.promises (Thread.local e2) = Memory.bot >>)))).
-  { des.
-    - exploit Thread.rtc_tau_step_future.
+  { match goal with
+    | H: exists e2, _ |- _ => destruct H as [e2 [STEPS X]]
+    end.
+    unguard. destruct X as [[e3 FAILURE] | PROMISES].
+  - rename e3 into e3_fail.
+    exploit Thread.rtc_tau_step_future.
       + eapply rtc_implies; [|apply STEPS].
         i. inv H. econs; eauto. econs; eauto.
       + ss. eapply Local.cap_wf; eauto.
@@ -166,19 +186,19 @@ Proof.
           ss. econs 2. econs; eauto. econs; eauto. econs; eauto.
           eapply cancels_promises_decrease in STEPS0; auto. ss.
           ii. eapply CONSISTENT0; eauto.
-    - unguard. esplits; eauto. rewrite PROMISES. ii.
+    - esplits; eauto. rewrite PROMISES. ii.
       rewrite Memory.bot_get in GET. clarify. }
 
-  clear x. des.
+  clear x1.
+  destruct EX as [e2 [STEPS [NORESERVES H1]]].
   eapply pf_step_promise_free_step_rtc in STEPS.
   eapply steps_cancels_not_cancels in STEPS; cycle 1. des.
 
-  exploit Thread.rtc_cancel_step_future.
-  { eapply STEPS1. }
-  { ss. eapply Local.cap_wf; eauto. }
-  { ss. eapply Memory.max_concrete_timemap_closed; eauto. }
-  { ss. eapply Memory.cap_closed; eauto. }
-  i. des. ss.
+  exploit Thread.rtc_cancel_step_future; try exact STEPS1; eauto.
+  { eapply Local.cap_wf; eauto. }
+  { eapply Memory.max_concrete_timemap_closed; eauto. }
+  { eapply Memory.cap_closed; eauto. }
+  i. des.
 
   eapply rtc_implies with (R2 := tau (@pred_step ThreadEvent.is_cancel lang)) in STEPS1; cycle 1.
   { clear. i. inv H. econs.
@@ -200,30 +220,57 @@ Proof.
     - eapply NORESERVES; eauto.
     - rewrite PROMISES in *. erewrite Memory.bot_get in STEPS2. clarify. }
 
-  eapply hold_or_not with (Q := no_sc) in STEPS2. des.
+  eapply hold_or_not with (Q := no_sc) in STEPS2.
+  destruct STEPS2 as
+    [HOLD | [e [e2' [e1 [STEPS0 [STEP0 [BREAKP [BREAKQ STEPS1]]]]]]]].
+  { destruct e2. ss.
+    edestruct
+      (no_sc_any_sc_rtc
+         (P := ((promise_free /1\ (fun e => ~ ThreadEvent.is_cancel e)) /1\ no_sc))
+         (th_src := Thread.mk _ state local sc_src' memory)
+         (th_tgt := Thread.mk _ state local sc memory)
+         (th_tgt' := Thread.mk _ state0 local0 sc0 memory0)
+         (st := state) (st' := state0)
+         (lc := local) (lc' := local0)
+         (sc := sc) (sc_src := sc_src') (sc' := sc0)
+         (mem := memory) (mem' := memory0)
+         HOLD eq_refl eq_refl eq_refl) as [sc_src'0 STEP0].
+    { ss. i. des. auto. }
+    exists (Thread.mk _ state0 local0 sc_src'0 memory0). splits.
+    + eapply STEP0.
+    + ss. unguard. destruct H1 as [[e3_fail FAILURE2] | PROMISES].
+      * left. destruct (FAILSTEP _ _ FAILURE2) as [st' [LOCAL FAILURE0]].
+        eexists. split; eauto.
+      * right. rewrite PROMISES. reflexivity. }
 
-  - destruct e2. ss.
-    exploit no_sc_any_sc_rtc; try eapply HOLD; eauto.
-    { ss. i. des. auto. } i. des.
-    esplits.
-    + eapply pred_step_rtc_mon; try eapply STEP0. i. ss.
-    + ss. unguard. des.
-      * left. ss. inv FAILURE; inv STEP1. inv LOCAL. eauto.
-      * right. esplits; eauto.
-
-  - exploit Thread.rtc_tau_step_future.
+  {
+    exploit Thread.rtc_tau_step_future.
     { eapply thread_steps_pred_steps. eapply STEPS0. }
-    { ss. }
-    { ss. }
-    { ss. } i. des.
+    { exact WF2. }
+    { exact SC2. }
+    { exact CLOSED2. } i. des.
     inv STEP0.
     exploit Thread.step_future; eauto. i. des.
 
-    assert (PROMS: Local.promise_consistent (Thread.local e3)).
+    assert (PROMS: Local.promise_consistent (Thread.local e1)).
     { eapply rtc_tau_step_promise_consistent.
       - eapply thread_steps_pred_steps. eapply STEPS1.
-      - unguard. des.
-        + inv FAILURE; inv STEP0. inv LOCAL. inv LOCAL0. ss.
+      - unguard. destruct H1 as [[e3_fail FAILURE2] | PROMISES].
+        + clear - FAILURE2.
+          inv FAILURE2.
+          all: try match goal with
+                   | HPROM: Thread.promise_step _ ThreadEvent.failure _ _ |- _ => inv HPROM
+                   end.
+          all: try match goal with
+                   | HPROG: Thread.program_step ThreadEvent.failure _ _ |- _ => inv HPROG
+                   end.
+          all: try match goal with
+                   | HLOCAL: Local.program_step ThreadEvent.failure _ _ _ _ _ _ |- _ => inv HLOCAL
+                   end.
+          all: try match goal with
+                   | HFAIL: Local.failure_step _ |- _ => inv HFAIL
+                   end.
+          all: auto.
         + ii. rewrite PROMISES in PROMISE.
           rewrite Memory.bot_get in PROMISE. clarify.
       - eauto.
@@ -233,16 +280,8 @@ Proof.
     assert (NOPROMISE: (Local.promises (Thread.local e2')) = Memory.bot).
     { apply Memory.ext. i. rewrite Memory.bot_get.
       destruct (Memory.get loc ts (Local.promises (Thread.local e2')))
-        as [[from [val released|]]|] eqn:GET; auto; cycle 1.
-      - exfalso.
-        eapply step_not_cancel_reserves_same in GET; cycle 1.
-        + econs.
-          * econs; eauto.
-          * instantiate (1:=promise_free /1\ (fun e => ~ ThreadEvent.is_cancel e)). ss.
-        + ss.
-        + des. eapply steps_not_cancel_reserves_same in GET; eauto.
-          des. eapply NORESERVES; eauto.
-      - exfalso.
+        as [[from [val released|]]|] eqn:GET; auto.
+      { exfalso.
         exploit pf_step_rtc_promises_decrease.
         { eapply STEPS0. }
         { i. ss. des. auto. }
@@ -252,26 +291,53 @@ Proof.
         { i. unfold ThreadEvent.is_cancel in *. des_ifs. }
         { ss. eauto. }
         ss. i. inv x2.
-        ss. unfold no_sc in BREAKQ. des_ifs; try by (exfalso; eauto).
-        + des; clarify. apply NNPP in BREAKQ.
+        ss. unfold no_sc in BREAKQ. des_ifs; try (exfalso; eauto).
+        - des; clarify. apply NNPP in BREAKQ.
           inv STEP1; inv STEP0. ss. inv LOCAL. inv LOCAL0. ss.
           eapply PROMS in GET. ss. des_ifs. ss.
           hexploit max_concrete_timemap_get; eauto.
-          * inv WF. eapply Memory.cap_le; eauto.
-          * i. eapply Time.lt_strorder. eapply TimeFacts.lt_le_lt; eauto.
-        + inv STEP1; inv STEP0. ss. inv LOCAL. inv LOCAL0. ss.
+          { inv WF. eapply Memory.cap_le; eauto. }
+          { i. eapply Time.lt_strorder. eapply TimeFacts.lt_le_lt; eauto. }
+        - inv STEP1; inv STEP0. ss. inv LOCAL. inv LOCAL0. ss.
           eapply PROMS in GET. ss. des_ifs. ss.
           hexploit max_concrete_timemap_get; eauto.
-          * inv WF. eapply Memory.cap_le; eauto.
-          * i. eapply Time.lt_strorder. eapply TimeFacts.lt_le_lt; eauto.
+          { inv WF. eapply Memory.cap_le; eauto. }
+          { i. eapply Time.lt_strorder. eapply TimeFacts.lt_le_lt; eauto. }
+      }
+      { exfalso.
+        eapply step_not_cancel_reserves_same in GET; cycle 1.
+        { econs.
+          - econs; eauto.
+          - instantiate (1:=promise_free /1\ (fun e => ~ ThreadEvent.is_cancel e)). ss.
+        }
+        { ss. }
+        { des. eapply steps_not_cancel_reserves_same in GET; eauto.
+          des. eapply NORESERVES; eauto. }
+      }
     }
 
-    destruct e2'. destruct local. ss.
-    eapply no_sc_any_sc_rtc in STEPS0; ss; cycle 1.
-    { i. des; ss. } des.
-    esplits.
-    * eapply pred_step_rtc_mon; eauto. i. ss.
-    * unguard. ss. eauto.
+    destruct e2'. ss.
+    exploit (no_sc_any_sc_rtc
+               (P := ((promise_free /1\ (fun e => ~ ThreadEvent.is_cancel e)) /1\ no_sc))
+               (th_src := Thread.mk _ state local sc_src' memory)
+               (th_tgt := Thread.mk _ state local sc memory)
+               (th_tgt' := Thread.mk _ state0 local0 sc0 memory0)
+               (st := state) (st' := state0)
+               (lc := local) (lc' := local0)
+               (sc := sc) (sc_src := sc_src') (sc' := sc0)
+               (mem := memory) (mem' := memory0)).
+    { eapply STEPS0. }
+    { refl. }
+    { refl. }
+    { refl. }
+    { i. des; ss. }
+    i. des.
+    exists (Thread.mk _ state0 local0 sc_src'0 memory0). splits.
+    * eapply STEP0.
+    * unguard. right. exact NOPROMISE.
+  }
+  Unshelve.
+  all: try ss.
 Qed.
 
 Definition cancel_normal_trace (tr: Trace.t): Prop :=
@@ -518,7 +584,7 @@ Proof.
       { eapply list_Forall2_in in H; eauto. des.
         eapply List.Forall_forall in IN; eauto. ss. des.
         eapply wf_time_evt_map in EVENT; eauto. eapply wf_time_evt_mon; try apply EVENT.
-        i. ss. des. destruct (Time.le_lt_dec ts (max x1)).
+        i. ss. des. destruct (Time.le_lt_dec ts (max x0)).
         { left. assert (ts = x2).
           { eapply mapping_map_lt_map_eq.
             { eapply MAP. }
@@ -1111,7 +1177,7 @@ Proof.
           eapply cap_flex_covered; eauto. ss. econs; eauto.
           { ss. destruct (Time.bot_spec x2); auto. inv H.
             exfalso. eapply PR0. econs. eapply MEM. }
-          { ss. destruct (Time.le_lt_dec x2 (incr_time_seq (tm x0))); ss. }
+          { ss. destruct (Time.le_lt_dec x2 (incr_time_seq (tm x1))); ss. }
         }
         { i. eapply PR0.
           eapply cap_flex_inv in GET; eauto. des; ss. econs; eauto. }
@@ -1133,7 +1199,7 @@ Proof.
     i. ss.
     eapply list_Forall_sum.
     { eapply RESERVE. }
-    { eapply Forall_app_inv in x0. des. eapply FORALL2. }
+    { eapply Forall_app_inv in x1. des. eapply FORALL2. }
     i. ss. des. splits; auto.
     { eapply write_not_in_mon_bot; eauto. i. des.
       eapply unwritable_eq; eauto. econs; eauto.
@@ -1358,7 +1424,7 @@ Proof.
                (<<LCTRACE1: List.Forall2
                               (fun em fem => tevent_map ident_map (snd fem) (snd em))
                               l2 ftr2>>)).
-    { clear SPLIT CANCELNORMAL EVENTS x1 CAP MAPLT MAPIDENT BOUND FEVENTS.
+    { clear SPLIT CANCELNORMAL EVENTS x0 CAP MAPLT MAPIDENT BOUND FEVENTS.
       eapply List.Forall2_app_inv_r in MATCH0. des. subst.
       eapply List.Forall2_app_inv_r in TRACE0. des. subst.
       eapply ThreadTrace.steps_separate in STEPS0. des.
@@ -1706,8 +1772,13 @@ Proof.
     i. ss. des. splits; auto. }
   eapply thread_steps_pred_steps in STEPS.
   unguard. des.
-  { destruct e1. ss. left. econs. esplits; eauto. }
-  { right. esplits; eauto. }
+  { destruct e1. ss. left.
+    eexists. eexists. split.
+    - eapply STEPS.
+    - econs 2. econs.
+      + eauto.
+      + eapply Local.step_failure. eauto. }
+  { right. eexists. esplits; eauto. }
 Qed.
 
 Definition pf_consistent_super_strong_mon lang e0 tr certimes0 certimes1
@@ -1734,12 +1805,14 @@ Lemma promises_bot_certify_nil_easy times lang (th: Thread.t lang)
   :
     pf_consistent_super_strong_easy th [] times.
 Proof.
-  ii. eexists [], _, bot3. esplits; eauto.
-  { exists [], []. splits; ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { right. ss. }
+  ii. eexists [], (Thread.mk _ (Thread.state th) (Thread.local th) TimeMap.bot cap), bot3.
+  splits.
+  all: try (right; ss; splits; auto; i; rewrite PROMISES in *; rewrite Memory.bot_get in *; ss).
+  all: try econs.
+  all: try (ii; ss).
+  all: try (exists [], []; splits; ss).
+  all: try (exists []; splits; ss).
+  all: try reflexivity.
 Qed.
 
 Lemma failure_certify_nil_easy times lang (th: Thread.t lang) st'
@@ -1748,12 +1821,14 @@ Lemma failure_certify_nil_easy times lang (th: Thread.t lang) st'
   :
     pf_consistent_super_strong_easy th [] times.
 Proof.
-  ii. eexists [], _, bot3. esplits; eauto.
-  { exists [], []. splits; ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { left. ss. esplits; eauto. }
+  ii. eexists [], (Thread.mk _ (Thread.state th) (Thread.local th) TimeMap.bot cap), bot3.
+  splits.
+  all: try (left; ss; esplits; eauto).
+  all: try econs.
+  all: try (ii; ss).
+  all: try (exists [], []; splits; ss).
+  all: try (exists []; splits; ss).
+  all: try reflexivity.
 Qed.
 
 Lemma promises_bot_certify_nil times lang (th: Thread.t lang)
@@ -1761,21 +1836,41 @@ Lemma promises_bot_certify_nil times lang (th: Thread.t lang)
   :
     pf_consistent_super_strong th [] times.
 Proof.
-  ii. eexists [], _, bot3. esplits; eauto.
-  { exists [], []. splits; ss. }
-  { i. destruct ftr0; ss. subst. esplits; eauto.
-    { ss. eapply promises_bot_certify_nil_easy; ss. }
-    { ss. ii. erewrite PROMISES in *. erewrite Memory.bot_get in *. ss. }
-    { exists [], []. splits; ss. }
-    { refl. }
+  ii. eexists [], (Thread.mk _ (Thread.state th) (Thread.local th) sc mem1), bot3. esplits. all: ss.
+  all: try (right; splits; auto; i; rewrite PROMISES in *; rewrite Memory.bot_get in *; ss).
+  all: try econs. all: try eauto.
+  { eexists []. instantiate (1 := []). splits; ss. }
+  { i. destruct ftr0; ss. subst.
+    instantiate (1 := []).
+    exists [], (Thread.mk _ (Thread.state th) (Thread.local th) sc mem1).
+    split.
+    { econs. }
+    split.
+    { econs. }
+    split.
+    { econs. }
+    split.
+    { change (pf_consistent_super_strong_easy
+                (Thread.mk _ (Thread.state th) (Thread.local th) sc mem1) [] times).
+      eapply promises_bot_certify_nil_easy. simpl. exact PROMISES.
+    }
+    split.
+    { eapply Local.bot_promise_consistent. simpl. exact PROMISES. }
+    split.
+    { unfold cancel_normal_trace. exists [], []. splits; ss. }
+    split.
+    { refine ({| good_future_future := (@PreOrder_Reflexive _ Memory.future_weak Memory.future_weak_PreOrder mem1);
+                  good_future_cover := _ |}).
+      i. left. auto.
+    }
+    { reflexivity. }
+    all: match goal with |- ?G => fail 99 G end.
   }
-  { ii. ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { refl. }
-  { eapply Local.bot_promise_consistent; eauto. }
-  { right. ss. splits; auto. i.
-    rewrite PROMISES in *. erewrite Memory.bot_get in *. ss. }
+  all: try (eapply (@PreOrder_Reflexive _ Memory.future_weak Memory.future_weak_PreOrder)).
+  all: try (i; left; auto).
+  all: try (eapply Local.bot_promise_consistent; simpl; exact PROMISES).
+  all: try (ii; ss).
+  all: try reflexivity.
 Qed.
 
 Lemma failure_certify_nil times lang (th: Thread.t lang) st'
@@ -1784,20 +1879,40 @@ Lemma failure_certify_nil times lang (th: Thread.t lang) st'
   :
     pf_consistent_super_strong th [] times.
 Proof.
-  ii. eexists [], _, bot3. esplits; eauto.
-  { exists [], []. splits; ss. }
-  { i. destruct ftr0; ss. subst. esplits; eauto.
-    { ss. inv LOCAL. eapply failure_certify_nil_easy; eauto. }
+  ii. eexists [], _, bot3. esplits. all: ss.
+  all: try (left; esplits; eauto).
+  all: try econs. all: try eauto.
+  { eexists []. instantiate (1 := []). splits; ss. }
+  { i. destruct ftr0; ss. subst.
+    instantiate (1 := []).
+    exists [], (Thread.mk _ (Thread.state th) (Thread.local th) sc mem1).
+    split.
+    { econs. }
+    split.
+    { econs. }
+    split.
+    { econs. }
+    split.
+    { eapply failure_certify_nil_easy.
+      { eapply FAILURE. }
+      { simpl. exact LOCAL. }
+    }
+    split.
     { inv LOCAL. ss. }
-    { exists [], []. splits; ss. }
-    { refl. }
+    split.
+    { unfold cancel_normal_trace. exists [], []. splits; ss. }
+    split.
+    { refine ({| good_future_future := (@PreOrder_Reflexive _ Memory.future_weak Memory.future_weak_PreOrder mem1);
+                  good_future_cover := _ |}).
+      i. left. auto.
+    }
+    { reflexivity. }
   }
-  { ii. ss. }
-  { ii. ss. }
-  { ii. ss. }
-  { refl. }
-  { inv LOCAL. ss. }
-  { left. ss. esplits; eauto. }
+  all: try (eapply (@PreOrder_Reflexive _ Memory.future_weak Memory.future_weak_PreOrder)).
+  all: try (i; left; auto).
+  all: try (inv LOCAL; ss).
+  all: try (ii; ss).
+  all: try reflexivity.
 Qed.
 
 Lemma certify_nil_promises_bot_or_failure times lang (th: Thread.t lang)
@@ -1843,7 +1958,7 @@ Proof.
     { eauto. }
     { eapply IDENT; eauto. }
     { eapply message_map_incr; eauto. }
-    { econs; eauto. }
+    { econs; eauto. etrans; eauto. }
   }
   { i. left. exists (tm loc), Time.bot, (tm loc), Time.bot. splits; ss.
     { eapply Time.bot_spec. }
@@ -2062,8 +2177,7 @@ Inductive relaxed_writing_event
       loc to val
       (ThreadEvent.update loc from to valr val releasedr releasedw ordr ordw)
 .
-Hint Constructors relaxed_writing_event.
-
+Hint Constructors relaxed_writing_event : core.
 Lemma pf_consistent_super_strong_same_sc lang (e0: Thread.t lang) tr times sc
       (CONSISTENT: pf_consistent_super_strong e0 tr times)
   :

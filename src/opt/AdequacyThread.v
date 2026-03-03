@@ -143,9 +143,9 @@ Proof.
     destruct (IdentMap.find a ths_src) as [[[lang_src st_src] lc_src]|] eqn:ASRC;
       destruct (IdentMap.find a ths_tgt) as [[[lang_tgt st_tgt] lc_tgt]|] eqn:ATGT; cycle 1.
     { exploit tids_find; [apply TIDS_SRC|apply TIDS_TGT|..]. i. des.
-      exploit x0; eauto. i. des. rewrite ATGT in x. inv x. }
+      exploit x0; eauto. i. des. rewrite ATGT in x2. inv x2. }
     { exploit tids_find; [apply TIDS_SRC|apply TIDS_TGT|..]. i. des.
-      exploit x1; eauto. i. des. rewrite ASRC in x. inv x. }
+      exploit x1; eauto. i. des. rewrite ASRC in x2. inv x2. }
     { exploit IHl; [exact TIDS_SRC|exact TIDS_TGT|exact SC1|exact MEMORY1|..]; eauto; i.
       - eapply NOTIN; eauto. ii. inv H; ss. congr.
       - eapply IN; eauto. econs 2; eauto.
@@ -158,9 +158,21 @@ Proof.
     exploit TERMINAL_TGT; eauto. i. des.
     hexploit Local.terminal_promise_consistent; eauto. i.
     punfold x2.
-    exploit x2; try exact x; try exact x0; try exact SC; try exact SC0;
-      eauto using Memory.future_future_weak.
-    i. des.
+    assert (MEM_FUTURE_SRC_W: Memory.future_weak mem0_src mem1_src).
+    { eapply Memory.future_future_weak; eauto. }
+    assert (MEM_FUTURE_TGT_W: Memory.future_weak mem0_tgt mem1_tgt).
+    { eapply Memory.future_future_weak; eauto. }
+    pose proof
+      (x2
+         sc1_src mem1_src
+         sc1_tgt mem1_tgt
+         SC1 MEMORY1
+         SC_FUTURE_SRC SC_FUTURE_TGT
+         MEM_FUTURE_SRC_W MEM_FUTURE_TGT_W
+         x0 x1
+         SC SC0 MEM MEM0
+         H) as SIMA.
+    des.
     exploit TERMINAL; eauto. i. des.
     + (* failure *)
       left. unfold Thread.steps_failure in FAILURE. des.
@@ -190,19 +202,46 @@ Proof.
         - subst. inv NODUP. congr.
         - exploit IN; eauto. }
       { inv NODUP. ss. }
-      des.
+      destruct x4 as [FAILURE|IHRES].
       * left.
-        unfold Configuration.steps_failure in *. des.
-        rewrite STEPS0 in x3. esplits; try exact x3; eauto.
+        unfold Configuration.steps_failure in FAILURE.
+        destruct FAILURE as [tid_fail [c2 [c3 [STEPS0 STEPFAIL]]]].
+        assert (STEPS02:
+                  rtc Configuration.tau_step
+                      (Configuration.mk ths_src sc1_src mem1_src)
+                      c2).
+        { clear - x3 STEPS0.
+          revert c2 STEPS0.
+          induction x3; i.
+          - exact STEPS0.
+          - econs 2; eauto.
+        }
+        unfold Configuration.steps_failure.
+        exists tid_fail, c2, c3. split.
+        { exact STEPS02. }
+        { exact STEPFAIL. }
       * right.
-        rewrite x1 in x3. esplits; try exact x3; eauto.
+        destruct IHRES as [ths2_src [sc2_src0 [mem2_src0 [STEPS1 [SC3 [MEM3 TERMINAL_THS]]]]]].
+        assert (STEPS02:
+                  rtc Configuration.tau_step
+                      (Configuration.mk ths_src sc1_src mem1_src)
+                      (Configuration.mk ths2_src sc2_src0 mem2_src0)).
+        { clear - x3 STEPS1.
+          revert ths2_src sc2_src0 mem2_src0 STEPS1.
+          induction x3; i.
+          - exact STEPS1.
+          - econs 2; eauto.
+        }
+        exists ths2_src, sc2_src0, mem2_src0. split.
+        { exact STEPS02. }
+        { esplits; eauto. }
   - (* STEP CASE *)
     i. inv STEP_TGT.
     + destruct e2. ss.
       destruct (IdentMap.find tid_tgt ths_src) as [[[lang_src st_src] lc_src]|] eqn:FIND_SRC; cycle 1.
       { remember (Threads.tids ths_src) as tids eqn:TIDS_SRC.
         exploit tids_find; [exact TIDS_SRC|exact TIDS_TGT|..]. i. des.
-        exploit x1; eauto. i. des. rewrite FIND_SRC in x. inv x. }
+        exploit x1; eauto. i. des. rewrite FIND_SRC in x2. inv x2. }
       inv WF_SRC. inv WF_TGT. inv WF. inv WF0. ss.
       exploit SIM; eauto. i. des.
       exploit sim_thread_future; eauto using Memory.future_future_weak. i.
@@ -219,7 +258,7 @@ Proof.
       destruct (IdentMap.find tid_tgt ths_src) as [[[lang_src st_src] lc_src]|] eqn:FIND_SRC; cycle 1.
       { remember (Threads.tids ths_src) as tids eqn:TIDS_SRC.
         exploit tids_find; [exact TIDS_SRC|exact TIDS_TGT|..]. i. des.
-        exploit x1; eauto. i. des. rewrite FIND_SRC in x. inv x. }
+        exploit x1; eauto. i. des. rewrite FIND_SRC in x2. inv x2. }
       inv WF_SRC. inv WF_TGT. inv WF. inv WF0. ss.
       assert (CONS: Local.promise_consistent lc3).
       { exploit Thread.rtc_tau_step_future; eauto. s. i. des.
@@ -253,12 +292,12 @@ Proof.
                 exploit Thread.step_future; try exact STEP; eauto. s. i. des.
                 exploit Thread.rtc_tau_step_future; try exact X; eauto. s. i. des.
                 exploit Thread.step_future; try exact STEP0; eauto. s. i. des.
-                exploit SIM; try eapply H; eauto. i. des.
-                eexists.
-                eapply sim_thread_future; try exact x0;
-                  try by (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]).
+	                edestruct (SIM _ _ _ _ _ _ _ H H0) as [sim_terminal0 SIM_TH].
+	                eexists.
+	                eapply sim_thread_future; [exact SIM_TH|..].
+	                all: (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]).
           - ss. inv X. esplits; eauto.
-            + destruct e0; ss.
+            + destruct e0; ss; eauto. all: econs; eauto.
             + right. eapply CIH; ss.
               * rewrite TIDS_TGT.
                 rewrite Threads.tids_add. rewrite IdentSet.add_mem; ss.
@@ -268,10 +307,10 @@ Proof.
                   eexists; eauto. }
                 { exploit Thread.rtc_tau_step_future; try exact STEPS; eauto. s. i. des.
                   exploit Thread.step_future; try exact STEP; eauto. s. i. des.
-                  exploit SIM; try eapply H; eauto. i. des.
-                  eexists.
-                  eapply sim_thread_future; try exact x0; eauto;
-                    try by (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]). }
+	                  edestruct (SIM _ _ _ _ _ _ _ H H0) as [sim_terminal0 SIM_TH].
+	                  eexists.
+	                  eapply sim_thread_future; try exact SIM_TH; eauto using Memory.future_future_weak;
+	                    try sfby (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]). }
         }
         { esplits; eauto.
           - rewrite <- EVENT0.
@@ -288,11 +327,11 @@ Proof.
               exploit Thread.rtc_tau_step_future; try exact STEPS; eauto. s. i. des.
               exploit Thread.step_future; try exact STEP; eauto. s. i. des.
               exploit Thread.rtc_tau_step_future; try exact STEPS0; eauto. s. i. des.
-              exploit Thread.step_future; try exact STEP1; eauto. s. i. des.
-              exploit SIM; try eapply H; eauto. i. des.
-              eexists.
-              eapply sim_thread_future; try exact x0;
-                try by (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]). }
-Grab Existential Variables.
+	              exploit Thread.step_future; try exact STEP1; eauto. s. i. des.
+	              edestruct (SIM _ _ _ _ _ _ _ H H0) as [sim_terminal0 SIM_TH].
+	              eexists.
+	              eapply sim_thread_future; [exact SIM_TH|..].
+	              all: (etrans; [eauto using Memory.future_future_weak|etrans; eauto using Memory.future_future_weak]). }
+Unshelve.
   { auto. }
 Qed.

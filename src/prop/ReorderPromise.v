@@ -23,6 +23,14 @@ Require Import prop.FulfillStep.
 
 Set Implicit Arguments.
 
+(* In Rocq 9.0, eauto no longer chains properly through constructors.
+   This tactic explicitly tries all Memory.promise constructors and
+   handles the closed_message goal. *)
+Ltac solve_promise_step :=
+  econs;
+  [ first [eauto | econs 1; eauto | econs 2; eauto | econs 3; eauto | econs 4; eauto]
+  | first [eauto 10 | econs; eauto 10]
+  | first [eauto | ss] ].
 
 Lemma reorder_promise_read
       lc0 mem0
@@ -41,7 +49,7 @@ Lemma reorder_promise_read
 Proof.
   inv STEP1. inv STEP2.
   hexploit MemoryFacts.promise_get_inv_diff; eauto. i. des.
-  esplits; eauto.
+  esplits; econs; eauto.
 Qed.
 
 Lemma reorder_promise_promise_lower_None
@@ -70,24 +78,31 @@ Proof.
       exploit MemoryReorder.add_lower; try exact MEM1; try exact MEM; eauto. i. des; [|congr].
       left. esplits; ss.
       * inv MEM. inv LOWER. ss.
-      * econs; eauto.
+      * econs; eauto; econs; eauto.
     + exploit MemoryReorder.add_lower; try exact MEM1; try exact MEM; eauto. i. des; [congr|].
-      right. esplits; eauto; econs; eauto.
-      * econs; eauto.
-        i. revert GET.
-        erewrite Memory.lower_o; eauto. condtac; ss.
-        { i. des. subst. inv GET.
-          exploit Memory.lower_get0; try exact MEM. i. des.
-          revert GET. erewrite Memory.add_o; eauto. condtac; ss; eauto.
-          des. subst. inv MEM. inv LOWER. timetac. }
-        { i. exploit Memory.lower_get1; try exact GET; eauto. }
-      * eapply Memory.lower_closed_message; eauto.
+      right.
+      esplits.
+      { econs.
+        - econs; try exact LOWER1; try exact LOWER0; eauto.
+        - econs. econs.
+        - ss. }
+      { econs.
+        - econs; try exact ADD2; try exact ADD0; eauto.
+          i. revert GET.
+          erewrite Memory.lower_o; eauto. condtac; ss.
+          { i. des. subst. inv GET.
+            exploit Memory.lower_get0; try exact MEM. i. des.
+            revert GET. erewrite Memory.add_o; eauto. condtac; ss; eauto.
+            des. subst. inv MEM. inv LOWER. timetac. }
+          { i. exploit Memory.lower_get1; try exact GET; eauto. }
+        - eapply Memory.lower_closed_message; eauto.
+        - ss. }
   - des. subst.
     destruct (classic ((loc1, ts3) = (loc2, to2))).
     { inv H.
       exploit MemoryReorder.split_lower_same; try exact PROMISES0; try exact PROMISES; eauto. i. des.
       exploit MemoryReorder.split_lower_same; try exact MEM1; try exact MEM; eauto. i. des.
-      subst. right. esplits; eauto; econs; eauto.
+      subst. right. esplits; [econs; [econs; eauto|econs; econs|ss]|econs; eauto].
       { clarify. econs 2; eauto. }
       eapply Memory.lower_closed_message; eauto.
     }
@@ -98,7 +113,7 @@ Proof.
         { inv MEM. inv LOWER. ss. }
         { econs; eauto. econs 2; eauto. }
       - exploit MemoryReorder.split_lower_diff; try exact MEM1; try exact MEM; eauto. i. des; [congr|].
-        right. esplits; eauto; econs; eauto.
+        right. esplits; [econs; [econs; eauto|econs; econs|ss]|econs; eauto].
         { econs 2; eauto. }
         eapply Memory.lower_closed_message; eauto.
     }
@@ -106,10 +121,20 @@ Proof.
     exploit MemoryReorder.lower_lower; try exact PROMISES0; try exact PROMISES; eauto. i. des.
     + subst.
       exploit MemoryReorder.lower_lower; try exact MEM1; try exact MEM; eauto. i. des; [|congr].
-      left. esplits; eauto. inv MEM. inv LOWER. ss.
+      left. esplits; eauto.
+      { inv MEM. inv LOWER. ss. }
+      econs; [econs 3; eauto|econs; econs|ss].
     + exploit MemoryReorder.lower_lower; try exact MEM1; try exact MEM; eauto. i. des; [congr|].
-      right. esplits; eauto; econs; eauto.
-      eapply Memory.lower_closed_message; cycle 1; eauto.
+      right.
+      esplits.
+      { econs.
+        - econs 3; eauto.
+        - econs. econs.
+        - ss. }
+      { econs.
+        - econs 3; eauto.
+        - eapply Memory.lower_closed_message; cycle 1; eauto.
+        - ss. }
 Qed.
 
 Lemma reorder_promise_promise_cancel
@@ -135,11 +160,18 @@ Proof.
       left. splits; auto. destruct lc0; ss.
     + exploit MemoryReorder.add_remove; try exact PROMISES0; eauto. i. des.
       exploit MemoryReorder.add_remove; try exact MEM0; eauto. i. des.
-      right. esplits; eauto. econs; eauto.
-      * econs; eauto.
-        i. revert GET.
-        erewrite Memory.remove_o; eauto. condtac; ss. eauto.
-      * eapply Memory.cancel_closed_message; eauto.
+      right.
+      esplits.
+      { econs.
+        - econs 4; eauto.
+        - econs.
+        - ss. }
+      { econs.
+        - econs 1; eauto.
+          i. revert GET.
+          erewrite Memory.remove_o; eauto. condtac; ss. eauto.
+        - eapply Memory.cancel_closed_message; eauto.
+        - ss. }
   - des. destruct (classic ((loc1, ts3) = (loc2, to2))).
     + clarify.
       exploit MemoryReorder.split_remove_same; try exact PROMISES0; eauto. i. des. subst.
@@ -150,9 +182,12 @@ Proof.
         exploit Memory.remove_get0; try exact MEM. i. des. congr. }
       exploit MemoryReorder.split_remove; try exact PROMISES0; eauto. i. des.
       exploit MemoryReorder.split_remove; try exact MEM0; eauto. i. des.
-      right. esplits; eauto. econs; eauto.
+      right. esplits; eauto.
+      econs; [econs 4; eauto|econs|ss].
+      econs.
       { subst. econs 2; eauto. }
-      eapply Memory.cancel_closed_message; eauto.
+      { eapply Memory.cancel_closed_message; eauto. }
+      { ss. }
   - des. subst.
     destruct (classic ((loc1, to1) = (loc2, to2))).
     + inv H.
@@ -161,11 +196,17 @@ Proof.
       exploit Memory.lower_get0; try exact MEM0. i. des. inv MSG_LE.
     + exploit MemoryReorder.lower_remove; try exact PROMISES0; eauto. i. des.
       exploit MemoryReorder.lower_remove; try exact MEM0; eauto. i. des.
-      right. esplits; eauto. econs; eauto.
-      eapply Memory.cancel_closed_message; eauto.
+      right. esplits; eauto.
+      econs; [econs 4; eauto|econs|ss].
+      econs.
+      { econs 3; eauto. }
+      { eapply Memory.cancel_closed_message; eauto. }
+      { ss. }
   - exploit MemoryReorder.remove_remove; try apply PROMISES0; eauto. i. des.
     exploit MemoryReorder.remove_remove; try apply MEM0; eauto. i. des.
     right. esplits; eauto.
+    econs; [econs 4; eauto|econs|ss].
+    econs; [econs 4; eauto|econs|ss].
 Qed.
 
 Lemma reorder_promise_promise
@@ -216,7 +257,7 @@ Proof.
       esplits.
       + cut (Memory.promise (Local.promises lc0) mem0 loc2 from2 to2 (Message.concrete val2 released2)
                             mem1' mem1'0 Memory.op_kind_add).
-        { i. econs; eauto. }
+        { i. econs; eauto. econs. eauto. }
         econs; eauto; try congr.
         i. exploit Memory.add_get1; try exact MEM; eauto.
       + right. esplits; eauto. econs; eauto.
@@ -224,7 +265,7 @@ Proof.
           erewrite Memory.add_o; eauto. condtac; ss; eauto.
           i. des. inv GET.
           exploit LOCTS2; eauto. i.
-          inv ADD0. inv ADD. rewrite x in TO. timetac.
+          inv ADD0. inv ADD. rewrite x0 in TO. timetac.
         * eapply Memory.add_closed_message; cycle 1; eauto.
       + auto.
     - (* add/split *)
@@ -234,7 +275,7 @@ Proof.
         esplits.
         * cut (Memory.promise (Local.promises lc0) mem0 loc2 from2 to2 (Message.concrete val'0 released'0)
                               mem1' mem1'0 Memory.op_kind_add).
-          { i. econs; eauto. }
+          { i. econs; eauto. econs. eauto. }
           econs; eauto; try congr.
           i. exploit Memory.add_get1; try exact GET; try exact MEM. i.
           exploit Memory.add_get0; try exact MEM. i. des.
@@ -303,13 +344,15 @@ Proof.
       + subst.
         exploit MemoryReorder.add_lower; try exact MEM; try exact MEM0; eauto. i. des; [|congr].
         esplits.
-        * econs; eauto.
+        * econs; eauto. econs; eauto.
         * left. auto.
         * auto.
       + exploit MemoryReorder.add_lower; try exact MEM; try exact MEM0; eauto. i. des; [congr|].
         esplits.
-        * econs; eauto.
-          econs. eapply REL_CLOSED; eauto.
+        * econs.
+          { econs 3; eauto. }
+          { econs. eapply REL_CLOSED. econs 3; eauto. }
+          { ss. }
         * right. esplits; eauto. econs; eauto.
           { econs; eauto.
             i. revert GET.
@@ -326,7 +369,7 @@ Proof.
       esplits.
       + cut (Memory.promise (Local.promises lc0) mem0 loc2 from2 to2 (Message.concrete val2 released2)
                             mem1' mem1'0 Memory.op_kind_add).
-        { i. econs; eauto. }
+        { i. econs; eauto. econs. eauto. }
         econs; eauto; try congr.
         i. exploit Memory.split_get1; try exact GET; eauto. i. des.
         dup GET2. revert GET2.
@@ -397,7 +440,10 @@ Proof.
         { ii. inv H. exploit LOCTS1; eauto. i. des. congr. }
         i. des; [congr|].
         esplits.
-        * econs; eauto. econs; eauto.
+        * econs.
+          { econs 3; eauto. }
+          { econs. eapply REL_CLOSED. econs 3; eauto. }
+          { eauto. }
         * right. esplits; eauto. econs; eauto.
           { econs; eauto. }
           eapply Memory.lower_closed_message; eauto.
@@ -410,11 +456,13 @@ Proof.
       esplits.
       + cut (Memory.promise (Local.promises lc0) mem0 loc2 from2 to2 (Message.concrete val2 released2)
                             mem1' mem1'0 Memory.op_kind_add).
-        { i. econs; eauto. }
+        { i. econs; eauto. econs. eauto. }
         econs; eauto; try congr.
         i. exploit Memory.lower_get1; try exact GET; eauto. i. des. eauto.
-      + right. esplits; eauto. econs; eauto.
-        eapply Memory.add_closed_message; eauto.
+      + right. esplits; eauto. econs.
+        { econs 3; eauto. }
+        { eapply Memory.add_closed_message; eauto. }
+        { eauto. }
       + auto.
     - (* lower/split *)
       des. inv RESERVE.
@@ -429,7 +477,7 @@ Proof.
           { auto. }
         * right. esplits; eauto.
           { ii. inv H. inv SPLIT1. inv SPLIT. timetac. }
-          { econs; eauto. eapply Memory.split_closed_message; eauto. }
+          { econs; [econs 3; eauto | eapply Memory.split_closed_message; eauto | eauto]. }
         * congr.
       + inv FROM2. unguardH FROM0. des; [congr|]. inv FROM2.
         esplits.
@@ -440,7 +488,7 @@ Proof.
         * right. esplits; eauto.
           { ii. inv H. exploit Memory.lower_get0; try exact MEM; eauto.
             exploit Memory.split_get0; try exact SPLIT0; eauto. i. des. congr. }
-          { econs; eauto. eapply Memory.split_closed_message; eauto. }
+          { econs; [econs 3; eauto | eapply Memory.split_closed_message; eauto | eauto]. }
         * auto.
     - (* lower/lower *)
       des. subst.
@@ -448,14 +496,22 @@ Proof.
       + subst.
         exploit MemoryReorder.lower_lower; try exact MEM; try exact MEM0; eauto. i. des; [|congr].
         esplits.
-        * econs; eauto.
+        * econs.
+          { econs 3; eauto. }
+          { econs. eapply REL_CLOSED. econs 3; eauto. }
+          { eauto. }
         * left. auto.
         * congr.
       + exploit MemoryReorder.lower_lower; try exact MEM; try exact MEM0; eauto. i. des; [congr|].
         esplits.
-        * econs; eauto. econs; eauto.
-        * right. esplits; eauto. econs; eauto.
-          eapply Memory.lower_closed_message; cycle 1; eauto.
+        * econs.
+          { econs 3; eauto. }
+          { econs. eapply REL_CLOSED. econs 3; eauto. }
+          { eauto. }
+        * right. esplits; eauto. econs.
+          { econs 3; eauto. }
+          { eapply Memory.lower_closed_message; cycle 1; eauto. }
+          { eauto. }
         * auto.
   }
 Qed.
@@ -568,7 +624,7 @@ Lemma reorder_promise_write
 Proof.
   guardH NONPF.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit write_promise_fulfill; eauto; try by viewtac. i. des.
+  exploit write_promise_fulfill; eauto; try viewtac. i. des.
   exploit reorder_promise_promise; try exact STEP1; eauto.
   { i. subst.
     exploit Memory.promise_op; eauto. i.
@@ -588,8 +644,8 @@ Proof.
     exploit reorder_promise_fulfill; try exact STEP6; eauto.
     { i. eapply STEP6; eauto. }
     i. des.
-    exploit fulfill_step_future; try exact STEP7; try exact WF0; eauto; try by viewtac. i. des.
-    exploit promise_fulfill_write; try exact STEP4; eauto; try by viewtac.
+    exploit fulfill_step_future; try exact STEP7; try exact WF0; eauto; try viewtac. i. des.
+    exploit promise_fulfill_write; try exact STEP4; eauto; try viewtac.
     { i. hexploit ORD; eauto. i.
       eapply promise_step_nonsynch_loc_inv; try exact STEP1; eauto.
     }
@@ -640,9 +696,8 @@ Proof.
     exploit Memory.add_get0; try exact MEM1. i. des. congr.
 Qed.
 
-Hint Constructors Thread.program_step.
-Hint Constructors Thread.step.
-
+Hint Constructors Thread.program_step : core.
+Hint Constructors Thread.step : core.
 Lemma reorder_nonpf_program
       lang
       e1 e2 th0 th1 th2
@@ -659,10 +714,11 @@ Proof.
   exploit Thread.step_future; eauto. i. des.
   inv STEP1. inv STEP. ss. inv STEP2. inv LOCAL1; ss.
   - (* silent *)
-    esplits; eauto.
-    right. esplits. econs; eauto.
+    esplits.
+    { econs. exact STATE. econs. }
+    { unfold __guard__. right. esplits. econs; eauto. }
   - (* read *)
-    exploit reorder_promise_read; try exact LOCAL0; eauto; try by viewtac.
+    exploit reorder_promise_read; try exact LOCAL0; eauto; try viewtac.
     { ii. inv H.
       inv LOCAL0. exploit Memory.promise_get2; eauto.
       { destruct kind, msg; ss. }
@@ -672,10 +728,10 @@ Proof.
       hexploit promise_consistent_promise_read; eauto. i. timetac.
     }
     i. des. esplits.
-    + econs; eauto.
-    + right. esplits. econs; eauto.
+    { econs. exact STATE. econs; eauto. }
+    { unfold __guard__. right. esplits. econs; eauto. }
   - (* write *)
-    exploit reorder_promise_write; try exact LOCAL0; eauto; try by viewtac.
+    exploit reorder_promise_write; try exact LOCAL0; eauto; try viewtac.
     { destruct kind, msg; ss; eauto. repeat condtac; ss; eauto. }
     { destruct kind, msg; ss. }
     { i. subst. split.
@@ -702,12 +758,12 @@ Proof.
       exploit Memory.add_get0; try exact MEM0. i. des. congr. }
     i. des.
     esplits.
-    + econs; eauto.
-    + unguardH STEP2. des.
-      * inv STEP2. left. auto.
-      * right. esplits. econs; eauto.
+    { econs. exact STATE. econs; eauto. }
+    { unguardH STEP2. des.
+      - inv STEP2. left. auto.
+      - right. esplits. econs; eauto. }
   - (* update *)
-    exploit reorder_promise_read; try exact LOCAL1; eauto; try by viewtac.
+    exploit reorder_promise_read; try exact LOCAL1; eauto; try viewtac.
     { ii. inv H.
       inv LOCAL0. exploit Memory.promise_get2; eauto.
       { destruct kind, msg; ss. }
@@ -720,7 +776,7 @@ Proof.
     }
     i. des.
     exploit Local.read_step_future; eauto. i. des.
-    exploit reorder_promise_write; try exact LOCAL2; eauto; try by viewtac.
+    exploit reorder_promise_write; try exact LOCAL2; eauto; try viewtac.
     { destruct kind, msg; ss; eauto. repeat condtac; ss; eauto. }
     { destruct kind, msg; ss. }
     { i. subst. split.
@@ -748,12 +804,12 @@ Proof.
       exploit Memory.add_get0; try exact MEM0. i. des. congr. }
     i. des.
     esplits.
-    + econs; eauto.
-    + unguardH STEP3. des.
-      * inv STEP3. left. auto.
-      * right. esplits. econs; eauto.
+    { econs. exact STATE. econs; eauto. }
+    { unguardH STEP3. des.
+      - inv STEP3. left. auto.
+      - right. esplits. econs; eauto. }
   - inv LOCAL0. inv LOCAL2.
-    esplits; eauto.
+    esplits.
     + econs; eauto. econs 5; eauto. econs; eauto; cycle 1.
       { i. subst. ss. erewrite PROMISES in *; eauto.
         eapply Memory.ext. i. erewrite Memory.bot_get.
@@ -762,12 +818,25 @@ Proof.
         { des. erewrite Memory.bot_get in *. ss. }
         { destruct kind; ss. }
       }
-      ss. intros ORDW l. eapply promise_step_nonsynch_loc_inv; eauto.
-      * destruct msg, kind; ss; eauto. repeat condtac; ss; eauto.
-      * apply RELEASE. ss.
-    + right. esplits. econs; eauto.
+      ss. intros ORDW l.
+      assert (STEP_PROMISE: Local.promise_step lc1 mem1 loc from to msg (Local.mk (Local.tview lc1) promises2) mem3 kind).
+      { econs; eauto. }
+      assert (NONPF: Memory.op_kind_is_lower_concrete kind = false \/ ~ Message.is_released_none msg).
+      { destruct (Memory.op_kind_is_lower_concrete kind) eqn:KINDLC.
+        - right. ii. rewrite H in PF. ss.
+        - left. refl. }
+      eapply (promise_step_nonsynch_loc_inv
+                (lc1:=lc1) (mem1:=mem1) (loc:=loc) (from:=from) (to:=to)
+                (msg:=msg) (lc2:=Local.mk (Local.tview lc1) promises2)
+                (mem2:=mem3) (kind:=kind) (l:=l)).
+      * exact LOCAL.
+      * exact STEP_PROMISE.
+      * exact NONPF.
+      * specialize (RELEASE ORDW l). exact RELEASE.
+    + unfold __guard__. right. esplits. econs; eauto.
+      econs; eauto.
   - inv LOCAL0. inv LOCAL2.
-    esplits; eauto.
+    esplits.
     + econs; eauto. econs 6; eauto. econs; eauto; cycle 1.
       { i. subst. ss. erewrite PROMISES in *; eauto.
         eapply Memory.ext. i. erewrite Memory.bot_get.
@@ -776,14 +845,28 @@ Proof.
         { des. erewrite Memory.bot_get in *. ss. }
         { destruct kind; ss. }
       }
-      intros ORDW l. eapply promise_step_nonsynch_loc_inv; eauto.
-      * destruct msg, kind; ss; eauto. repeat condtac; ss; eauto.
-      * apply RELEASE. ss.
-    + right. esplits. econs; eauto.
+      intros ORDW l.
+      assert (STEP_PROMISE: Local.promise_step lc1 mem1 loc from to msg (Local.mk (Local.tview lc1) promises2) mem3 kind).
+      { econs; eauto. }
+      assert (NONPF: Memory.op_kind_is_lower_concrete kind = false \/ ~ Message.is_released_none msg).
+      { destruct (Memory.op_kind_is_lower_concrete kind) eqn:KINDLC.
+        - right. ii. rewrite H in PF. ss.
+        - left. refl. }
+      eapply (promise_step_nonsynch_loc_inv
+                (lc1:=lc1) (mem1:=mem1) (loc:=loc) (from:=from) (to:=to)
+                (msg:=msg) (lc2:=Local.mk (Local.tview lc1) promises2)
+                (mem2:=mem3) (kind:=kind) (l:=l)).
+      * exact LOCAL.
+      * exact STEP_PROMISE.
+      * exact NONPF.
+      * specialize (RELEASE ORDW l). exact RELEASE.
+    + unfold __guard__. right. esplits. econs; eauto.
+      econs; eauto.
   - inv LOCAL2.
     hexploit promise_step_promise_consistent; eauto. i.
-    esplits; eauto.
-    right. esplits. econs; eauto.
+    esplits.
+    + econs. exact STATE. econs. econs. exact H.
+    + unfold __guard__. right. esplits. econs; eauto.
 Qed.
 
 Lemma reorder_nonpf_pf

@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -89,7 +89,7 @@ Section MAPPED.
     unfold collapsed in *. des.
     hexploit (map_eq MAP0 MAP4). i. subst.
     hexploit (map_eq MAP3 MAP5). i. subst.
-    exploit TimeFacts.antisym; eauto. i. subst.
+    exploit TimeFacts.antisym; eauto. etrans; eauto. i. subst.
     exploit TimeFacts.antisym; eauto. i. subst.
     esplits; eauto.
   Qed.
@@ -137,8 +137,7 @@ Section MAPPED.
       + left. eauto.
       + i. timetac.
   Qed.
-  Hint Resolve map_lt_only_if.
-
+  Hint Resolve map_lt_only_if : core.
   Definition map_eq_iff
              loc t0 t1 ft0 ft1
              (MAP0: f loc t0 ft0)
@@ -150,8 +149,7 @@ Section MAPPED.
     split; i; clarify; eauto.
     exfalso. apply CLPS. eexists. eauto.
   Qed.
-  Hint Resolve map_eq_iff.
-
+  Hint Resolve map_eq_iff : core.
   Definition map_lt_iff
              loc t0 t1 ft0 ft1
              (MAP0: f loc t0 ft0)
@@ -166,11 +164,10 @@ Section MAPPED.
     - eapply MAP0.
     - eapply MAP1.
     - left. eauto.
-    - i. destruct x; auto. exfalso. apply CLPS.
+    - i. destruct x0; auto. exfalso. apply CLPS.
       destruct H0. eexists. eauto.
   Qed.
-  Hint Resolve map_lt_iff.
-
+  Hint Resolve map_lt_iff : core.
   Definition map_le_iff
              loc t0 t1 ft0 ft1
              (MAP0: f loc t0 ft0)
@@ -184,8 +181,7 @@ Section MAPPED.
     - left. erewrite <- map_lt_iff; eauto.
     - right. eapply map_eq_iff; eauto.
   Qed.
-  Hint Resolve map_le_iff.
-
+  Hint Resolve map_le_iff : core.
   Definition timemap_map (tm ftm: TimeMap.t): Prop :=
     forall loc, f loc (tm loc) (ftm loc).
 
@@ -244,8 +240,7 @@ Section MAPPED.
     :
       memory_op_kind_map loc (Memory.op_kind_cancel) (Memory.op_kind_cancel)
   .
-  Hint Constructors memory_op_kind_map.
-
+  Hint Constructors memory_op_kind_map : core.
   Inductive tevent_map: ThreadEvent.t -> ThreadEvent.t -> Prop :=
   | tevent_map_promise
       loc from ffrom to fto msg fmsg kind fkind
@@ -371,8 +366,7 @@ Section MAPPED.
         (ThreadEvent.failure)
         (ThreadEvent.failure)
   .
-  Hint Constructors tevent_map_weak.
-
+  Hint Constructors tevent_map_weak : core.
   Lemma tevent_map_tevent_map_weak e fe
         (EVENT: tevent_map e fe)
     :
@@ -599,8 +593,7 @@ Section MAPPED.
     eapply memory_map2_memory_map.
     eapply promises_map_memory_map2; eauto.
   Qed.
-  Hint Resolve promises_map_memory_map.
-
+  Hint Resolve promises_map_memory_map : core.
   Lemma closed_timemap_map m fm tm ftm
         (MEM: memory_map m fm)
         (TM: timemap_map tm ftm)
@@ -962,9 +955,12 @@ Section MAPPED.
     - inv CLOSED0.
       hexploit (timemap_map_exists MEM PLN). i. des.
       hexploit (timemap_map_exists MEM RLX). i. des.
-      exists (Some (View.mk ftm ftm0)). esplits; eauto.
-      econs. econs; eauto.
-    - exists None. esplits; eauto. econs.
+      exists (Some (View.mk ftm ftm0)).
+      split.
+      + econs. econs; eauto.
+      + econs. econs; eauto.
+    - exists None.
+      split; econs.
   Qed.
 
   Lemma view_wf_map vw fvw
@@ -1924,6 +1920,7 @@ Section MAPPED.
     exploit remove_memory_map; try apply MEM0; try eassumption.
     { eapply MLE. eapply Memory.remove_get0 in REMOVE. des. auto. }
     i. des. esplits; eauto.
+    econs; eauto.
   Qed.
 
   Lemma promise_map mem0 fmem0 prom0 fprom0 loc from ffrom to fto msg fmsg mem1 prom1 kind
@@ -1944,13 +1941,45 @@ Section MAPPED.
         (<<PROMISE: Memory.promise fprom0 fmem0 loc ffrom fto fmsg fprom1 fmem1 fkind>>).
   Proof.
     inv PROMISE.
-    - exploit promise_add_map; try apply PROM; eauto. i. des.
+    - exploit (promise_add_map (from:=from) (ffrom:=ffrom) (to:=to) (fto:=fto) (msg:=msg) (fmsg:=fmsg)); try apply PROM; eauto.
+      {
+        econs.
+        - exact PROMISES.
+        - exact MEM0.
+        - exact TS.
+        - exact ATTACH.
+      }
+      i. des.
       esplits; eauto.
-    - exploit promise_split_map; try apply PROM; eauto. i. des.
+    - exploit (promise_split_map (from:=from) (ffrom:=ffrom) (to:=to) (fto:=fto) (msg:=msg) (fmsg:=fmsg) (ts3:=ts3) (msg0:=msg3)); try apply PROM; eauto.
+      {
+        econs.
+        - exact PROMISES.
+        - exact MEM0.
+        - exact TS.
+        - exact RESERVE.
+        - exact RESERVEORIGINAL.
+      }
+      i. des.
       esplits; eauto.
-    - exploit promise_lower_map; try apply PROM; eauto. i. des.
+    - exploit (promise_lower_map (from:=from) (ffrom:=ffrom) (to:=to) (fto:=fto) (msg:=msg) (fmsg:=fmsg) (msg0:=msg0)); try apply PROM; eauto.
+      {
+        econs.
+        - exact PROMISES.
+        - exact MEM0.
+        - exact TS.
+        - exact RESERVE.
+      }
+      i. des.
       esplits; eauto.
-    - exploit promise_cancel_map; try apply PROM; try apply MEM; eauto. i. des.
+    - exploit (promise_cancel_map (from:=from) (ffrom:=ffrom) (to:=to) (fto:=fto) (msg:=Message.reserve) (fmsg:=fmsg)); try apply PROM; try apply MEM; eauto.
+      {
+        econs.
+        - exact PROMISES.
+        - exact MEM0.
+        - refl.
+      }
+      i. des.
       esplits; eauto.
   Qed.
 
@@ -2036,11 +2065,13 @@ Section MAPPED.
         (TView.write_released tview2 sc2 loc to released2 ord).
   Proof.
     unfold TView.write_released.
-    dup TVIEW. inv TVIEW. des_ifs. econs.
-    eapply view_join_mon; eauto.
-    - eapply View.unwrap_opt_le; eauto.
-    - exploit write_tview_mon_same_ord; eauto. i.
-      inv x0. eauto.
+    des_ifs.
+    - econs.
+      eapply view_join_mon; eauto.
+      + eapply View.unwrap_opt_le; eauto.
+      + exploit write_tview_mon_same_ord; eauto. i.
+        inv x0. eauto.
+    - econs.
   Qed.
 
   Lemma write_step_map lc0 flc0 mem0 mem1 fmem0 loc from to val releasedr releasedw ord lc1
@@ -2265,9 +2296,11 @@ Section MAPPED.
     inv CLOSED.
     - exploit opt_view_map_exists; eauto. i. des.
       exists (Message.concrete val fvw).
-      esplits; eauto. econs; eauto.
+      split.
+      + econs; eauto.
+      + econs; eauto.
     - exists Message.reserve.
-      esplits; eauto. econs; eauto.
+      split; econs.
   Qed.
 
   Lemma closed_message_map mem fmem msg fmsg
@@ -2378,7 +2411,10 @@ Section MAPPED.
         - destruct kind; ss. exploit UNWRITABLE.
           + exists to', to. unfold collapsed. esplits; eauto.
             instantiate (1:=to). econs; ss. refl.
-          + ii. inv x. inv UNCH. inv PROMISE.
+          + ii. match goal with
+                | HUNW: unwritable _ _ _ _ |- _ => inv HUNW
+                end.
+            inv UNCH. inv PROMISE.
             eapply Memory.remove_get0 in MEM0.
             eapply Memory.remove_get0 in PROMISES1. des.
             exploit Memory.get_disjoint.
@@ -2401,11 +2437,11 @@ Section MAPPED.
     - inv LCWF1. inv STEP0. inv LOCAL0; ss.
       + esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + exploit read_step_map; eauto. i. des.
         esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + unfold mappable_time in SAT. des.
         hexploit write_step_map; try apply LOCAL1; try eassumption.
         { econs. }
@@ -2415,31 +2451,35 @@ Section MAPPED.
           exists to', to. esplits; ss; econs; eauto. refl. }
         i. des. esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + unfold mappable_time in SAT. des.
         hexploit read_step_map; try apply LOCAL1; try eassumption. i. des.
-        exploit Local.read_step_future; eauto. i. des.
+        assert (WF_FLC0: Local.wf flc0 fmem0).
+        { econs; eauto. }
+        hexploit Local.read_step_future; try apply READ; eauto. i. des.
         hexploit write_step_map; try apply LOCAL2; try eassumption.
         { inv READ. ss. }
         { inv WF2. auto. }
         { inv LOCAL1. auto. }
-        { ii. unfold collapsed in H. des. apply WRITENOTIN.
+        { intros to' TLE CLPS. unfold collapsed in CLPS. des. apply WRITENOTIN.
           exists to', tsw. esplits; ss; econs; eauto. refl. }
         i. des. esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + hexploit fence_step_map; try apply LOCAL1; try eassumption. i. des.
         esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + hexploit fence_step_map; try apply LOCAL1; try eassumption. i. des.
         esplits; eauto.
         * econs; eauto.
-        * econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
       + inv LOCAL1. esplits; eauto.
         * econs; eauto.
         * econs; eauto. econs 2; eauto. econs; eauto.
-          econs; eauto. eapply failure_step_map; eauto.
+          econs; eauto.
+          eapply failure_step_map; eauto.
+          econs; eauto.
   Qed.
 
   Lemma tevent_map_same_machine_event e fe
@@ -2541,7 +2581,7 @@ Section MAPPED.
   .
   Proof.
     ginduction STEPS; i; ss; clarify.
-    - esplits; eauto.
+    - esplits; eauto. econs.
     - ss. destruct th1. inv PRED. exploit step_map; ss.
       { instantiate (1:=mappable_evt). ss. }
       { econs; eauto. econs; eauto. }
@@ -2556,7 +2596,25 @@ Section MAPPED.
       inv STEP0. exploit Thread.step_future; try apply STEP1; ss. i. des.
       exploit IHSTEPS; try apply STEPS; eauto.
       { eapply collapsable_unwritable_step in STEP; eauto. }
-      i. des. esplits; eauto.
+      i. des.
+      exists ((flc0, fe) :: ftr), flc2, fmem2, fsc2, fsc1'0.
+      split.
+      + econs 2.
+        * exact STEP1.
+        * exact STEPS0.
+        * ss.
+      + split.
+        * exact SC3.
+        * split.
+          { exact SCLE1. }
+          split.
+          { exact MEM1. }
+          split.
+          { exact LOCAL1. }
+          { econs.
+            - split; eauto.
+            - exact TRACE.
+          }
   Qed.
 
   Lemma thread_trace_steps_map
@@ -2582,7 +2640,7 @@ Section MAPPED.
   .
   Proof.
     ginduction STEPS; i; ss; clarify.
-    - esplits; eauto.
+    - esplits; eauto. econs.
     - ss. destruct th1. inv PRED. inv MAP. ss. exploit step_map; ss.
       { instantiate (1:=mappable_evt). ss. }
       { econs; eauto. econs; eauto. }
@@ -2599,7 +2657,7 @@ Section MAPPED.
       { econs; eauto.
         eapply collapsable_unwritable_step in STEP; eauto. }
       i. des. esplits; eauto. econs; eauto.
-      splits; auto. econs; eauto.
+      splits; auto. econs; eauto. econs; eauto. econs; eauto.
   Qed.
 
 
@@ -3012,7 +3070,7 @@ Section MAPIDENT.
   Proof.
     ii. eapply MAP; eauto.
     exploit CLOSED; eauto. i. des.
-    eapply Memory.max_ts_spec in x. des. eauto.
+    eapply Memory.max_ts_spec in x0. des. eauto.
   Qed.
 
   Lemma map_ident_in_memory_closed_view
@@ -3461,16 +3519,16 @@ Section SHIFTMAP.
     destruct (classic (exists fts, f ts fts)) as [MAPPED|NMAPPED].
     { des. exists f. splits; eauto. }
     exploit mapping_map_lt_pair_loc_closed; eauto. i. des.
-    { set (fts := match max with
+    - set (fts := match max with
                   | Some max' => Time.middle (snd fts_left) max'
                   | None => Time.incr (snd fts_left)
                   end).
       esplits.
-      - eapply mapping_map_lt_pair_loc_update_one.
-        + eauto.
-        + instantiate (1:=(fts, fts)). i. exploit INF; eauto. i. ss.
+      + eapply mapping_map_lt_pair_loc_update_one.
+        * eauto.
+        * instantiate (1:=(fts, fts)). i. exploit INF; eauto. i. ss.
           eapply (@TimeFacts.le_lt_lt _ (snd fts_left)).
-          { destruct x.
+          { destruct x0.
             - transitivity (fst fts_left).
               + left. eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto.
               + eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto.
@@ -3479,53 +3537,51 @@ Section SHIFTMAP.
           { unfold fts. des_ifs.
             - eapply Time.middle_spec. eapply (mapping_map_lt_pair_loc_max MAPLT); eauto.
             - eapply Time.incr_spec. }
-        + i. exploit MAX; eauto. i.
+        * i. exploit MAX; eauto. i.
           exfalso. eapply Time.lt_strorder. etrans; eauto.
-        + refl.
-        + i. subst. unfold fts. eapply Time.middle_spec.
+        * refl.
+        * i. subst. unfold fts. eapply Time.middle_spec.
           eapply (mapping_map_lt_pair_loc_max MAPLT); eauto.
-      - i. ss. destruct (Time.eq_dec x0 ts).
+      + i. ss. destruct (Time.eq_dec x0 ts).
         { subst. exfalso. eauto. }
         { eauto. }
-      - ss. eauto.
-    }
-    { assert (LEFTRIGHT: Time.lt (snd fts_left) (fst fts_right)).
-      { eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto. }
+      + ss. eauto.
+    - assert (TSLR: Time.lt ts_left ts_right) by (etrans; eauto).
+      assert (LEFTRIGHT: Time.lt (snd fts_left) (fst fts_right))
+        by (eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto).
       esplits.
-      - eapply mapping_map_lt_pair_loc_update_one.
-        + eauto.
-        + instantiate (1:=(Time.middle (snd fts_left) (fst fts_right), Time.middle (snd fts_left) (fst fts_right))).
+      + eapply mapping_map_lt_pair_loc_update_one.
+        * eauto.
+        * instantiate (1:=(Time.middle (snd fts_left) (fst fts_right), Time.middle (snd fts_left) (fst fts_right))).
           i. exploit INF; eauto. i. ss.
-          eapply (@TimeFacts.le_lt_lt _ (snd fts_left)).
-          { destruct x.
-            - transitivity (fst fts_left).
-              + left. eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto.
-              + eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto.
-            - inv H. hexploit ((mapping_map_lt_pair_loc_inj MAPLT) _ _ _ MAP MAP1); eauto.
-              i. subst. refl. }
-          { eapply Time.middle_spec. auto. }
-        + i. exploit SUP; eauto. i. ss.
+          destruct x0;
+            [ eapply TimeFacts.le_lt_lt;
+              [ transitivity (fst fts_left);
+                [ left; eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto
+                | eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto ]
+              | eapply Time.middle_spec; exact LEFTRIGHT ]
+            | inv H;
+              hexploit ((mapping_map_lt_pair_loc_inj MAPLT) _ _ _ MAP MAP1); eauto;
+              i; subst;
+              eapply Time.middle_spec; exact LEFTRIGHT ].
+        * i. exploit SUP; eauto. i. ss.
           eapply (@TimeFacts.lt_le_lt _ (fst fts_right)).
-          { eapply Time.middle_spec. auto. }
-          { destruct x.
+          { eapply Time.middle_spec. exact LEFTRIGHT. }
+          { destruct x0.
             - transitivity (snd fts_right).
               + eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto.
               + left. eapply (mapping_map_lt_pair_loc_lt MAPLT); eauto.
             - inv H. hexploit ((mapping_map_lt_pair_loc_inj MAPLT) _ _ _ MAP0 MAP1); eauto.
               i. subst. refl. }
-        + refl.
-        + i. ss. etrans.
-          { eapply TimeFacts.lt_le_lt.
-            - eapply Time.middle_spec. auto.
-            - eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto.
-          }
-          { eapply (mapping_map_lt_pair_loc_max MAPLT); eauto.
-          }
-      - i. ss. destruct (Time.eq_dec x0 ts).
+        * refl.
+        * i. ss. etrans; [|eapply (mapping_map_lt_pair_loc_max MAPLT); eauto].
+          eapply TimeFacts.lt_le_lt.
+          { eapply Time.middle_spec. exact LEFTRIGHT. }
+          { eapply (mapping_map_lt_pair_loc_wf MAPLT); eauto. }
+      + i. ss. destruct (Time.eq_dec x0 ts).
         { subst. exfalso. eauto. }
         { eauto. }
-      - ss. right. eauto.
-    }
+      + ss. right. eauto.
   Qed.
 
   Lemma mapping_mat_lt_pair_loc_extend f max (times: list Time.t)
@@ -3753,8 +3809,7 @@ Section COMPOSE.
     :
       compose_map f0 f1 loc ts0 ts2
   .
-  Hint Constructors compose_map.
-
+  Hint Constructors compose_map : core.
   Lemma compose_map_eq f0 f1
         (MAPEQ0: mapping_map_eq f0)
         (MAPEQ1: mapping_map_eq f1)
@@ -3866,8 +3921,9 @@ Section COMPOSE.
       mappable_memory (compose_map f0 f1) mem0.
   Proof.
     ii. inv MAP. exploit MAPPED; eauto. i. des; clarify.
-    inv MSG. inv MSGLE. exploit MAPPABLE; eauto. i. inv x.
-    eexists. eauto.
+    inv MSG. inv MSGLE.
+    destruct (MAPPABLE _ _ _ _ _ GET0) as [fto2 MAP2].
+    exists fto2. econs; eauto.
   Qed.
 
   Lemma compose_map_memory2 f0 f1 m0 m1 m2

@@ -44,7 +44,7 @@ Lemma covered_disjoint
 Proof.
   ii. exploit COVER; eauto.
   { econs; eauto. }
-  i. inv x0. eapply DISJOINT; eauto.
+  i. inv x1. eapply DISJOINT; eauto.
 Qed.
 
 Lemma get_disjoint_covered_disjoint
@@ -139,7 +139,7 @@ Proof.
     inv H.
     destruct (loc_ts_eq_dec (l, to0) (loc, to)); ss.
     + des. subst. econs; cycle 1; eauto.
-      erewrite Memory.lower_o; eauto. condtac; [|by des].
+      erewrite Memory.lower_o; eauto. condtac; [|sfby des].
       rewrite GET in GET1. inv GET1. eauto.
     + econs; eauto.
       erewrite Memory.lower_o; eauto. rewrite GET1. condtac; ss.

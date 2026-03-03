@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -137,7 +137,7 @@ Lemma times_configuration_opt_step_future
 Proof.
   inv STEP.
   { eapply times_configuration_step_future; eauto. }
-  { splits; auto. refl. }
+  { splits; auto. refl. refl. }
 Qed.
 
 Lemma times_configuration_step_strong_mon times0 times1

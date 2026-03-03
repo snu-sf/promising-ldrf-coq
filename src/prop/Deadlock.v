@@ -133,10 +133,10 @@ Module Deadlock.
       - eapply NOTIN; eauto. ii. des; ss. subst. ss. }
     { inv NODUP. ss. }
     i. des.
-    - left. esplits; try exact x1.
-      econs 2; eauto. econs; eauto.
-    - right. esplits; try exact x1.
-      econs 2; eauto. econs; eauto.
+    - left. esplits; try exact x2.
+      econs 2; [|eauto]. econs; eauto.
+    - right. esplits; try exact x2.
+      econs 2; [|eauto]. econs; eauto.
   Qed.
 
   Lemma deadlock_free

@@ -120,7 +120,7 @@ Proof.
   { ss; des; subst. econs; [eauto|..]; s; eauto; etrans; eauto. }
   exploit future_fulfill_step; try exact FULFILL; eauto. i. des.
   exploit sim_local_fulfill_bot; try apply x0; try exact LOCAL0; try refl;
-    try exact WF0; try by viewtac.
+    try exact WF0; try viewtac.
   { econs.
     - apply WF2.
     - eapply TView.future_weak_closed; eauto. apply WF2.
@@ -129,10 +129,23 @@ Proof.
     - apply WF2.
   }
   i. des.
-  econs; [eauto|..]; s; eauto; etrans; eauto.
-Grab Existential Variables.
-{ econs 2. }
-{ econs. econs 3. }
+  econstructor.
+  - exact RMW.
+  - exact REORDER.
+  - exact STEP.
+  - exact STEP_SRC.
+  - etrans; eauto.
+  - etrans; eauto.
+  - exact MEM1.
+  - exact WF_SRC.
+  - exact WF_TGT.
+  - exact SC_SRC.
+  - exact SC_TGT.
+  - exact MEM_SRC.
+  - exact MEM_TGT.
+Unshelve.
+all: try exact Time.bot.
+all: try exact None.
 Qed.
 
 Lemma sim_update_step
@@ -161,8 +174,12 @@ Proof.
       + eauto.
       + right. econs; [eauto|..]; s; eauto. etrans; eauto.
     - (* load *)
-      exploit sim_local_read; (try by etrans; eauto); eauto; try refl. i. des.
-      exploit reorder_read_read; try exact READ; try exact STEP_SRC; try by eauto. i. des.
+      exploit sim_local_read;
+        try exact LOCAL1; try exact LOCAL; try exact MEMORY; eauto; try refl.
+      i. des.
+      exploit reorder_read_read; try exact READ; try exact STEP_SRC; eauto.
+      { ii. subst. exfalso. eauto. }
+      i. des.
       esplits.
       + ss.
       + econs 2; [|econs 1]. econs.
@@ -183,8 +200,8 @@ Proof.
     - (* store *)
       guardH ORD2.
       hexploit sim_local_write_bot; try exact LOCAL1; try exact SC;
-        try exact WF2; try refl; eauto; try by viewtac. i. des.
-      exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try by viewtac. i. des.
+        try exact WF2; try refl; eauto; try viewtac. i. des.
+      exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try viewtac. i. des.
       esplits.
       + ss.
       + econs 2; [|econs 1]. econs.
@@ -205,7 +222,9 @@ Proof.
     try (inv STATE; inv INSTR; inv REORDER); ss.
   - (* promise *)
     exploit Local.promise_step_future; eauto. i. des.
-    exploit sim_local_promise; try apply LOCAL0; (try by etrans; eauto); eauto. i. des.
+    exploit sim_local_promise;
+      try exact LOCAL0; try exact LOCAL; try exact MEMORY; eauto.
+    i. des.
     exploit reorder_update_promise; try exact READ; try exact FULFILL; try exact STEP_SRC; eauto. i. des.
     exploit Local.promise_step_future; eauto. i. des.
     esplits.
@@ -215,12 +234,25 @@ Proof.
     + auto.
     + etrans; eauto.
     + auto.
-    + right. econs; [eauto|..]; s; eauto.
+    + right. econstructor.
+      * exact RMW.
+      * exact REORDER.
+      * exact STEP2.
+      * exact STEP3.
       * etrans; eauto.
+      * etrans; eauto.
+      * exact MEM2.
+      * exact WF3.
+      * exact WF1.
       * eapply Memory.future_closed_timemap; eauto.
+      * exact SC0.
+      * exact CLOSED0.
+      * exact CLOSED2.
   - (* load *)
     apply RegSet.disjoint_add in REGS. des.
-    exploit sim_local_read; try apply LOCAL0; (try by etrans; eauto); eauto; try refl. i. des.
+    exploit sim_local_read;
+      try exact LOCAL1; try exact LOCAL; try exact MEMORY; eauto; try refl.
+    i. des.
     exploit reorder_update_read; try exact FULFILL; try exact READ; try exact STEP_SRC; eauto. i. des.
     exploit Local.read_step_future; try exact STEP1; eauto. i. des.
     exploit Local.read_step_future; try exact STEP2; eauto. i. des.
@@ -243,12 +275,12 @@ Proof.
   - (* store *)
     guardH ORD2.
     apply RegSet.disjoint_add in REGS. des.
-    hexploit sim_local_write_bot; try exact LOCAL1; try exact LOCAL; try exact SC; try exact WF0; try refl; eauto; try by viewtac. i. des.
-    hexploit reorder_update_write; try exact READ; try exact FULFILL; try exact STEP_SRC; eauto; try by viewtac.
+    hexploit sim_local_write_bot; try exact LOCAL1; try exact LOCAL; try exact SC; try exact WF0; try refl; eauto; try sfby viewtac. i. des.
+    hexploit reorder_update_write; try exact READ; try exact FULFILL; try exact STEP_SRC; eauto; try sfby viewtac.
     { ii. subst. inv FULFILL. eapply Time.lt_strorder. eauto. }
     i. des.
-    exploit Local.write_step_future; try exact STEP1; eauto; try by viewtac. i. des.
-    exploit Local.read_step_future; try exact STEP2; eauto; try by viewtac. i. des.
+    exploit Local.write_step_future; try exact STEP1; eauto; try viewtac. i. des.
+    exploit Local.read_step_future; try exact STEP2; eauto; try viewtac. i. des.
     exploit fulfill_write_sim_memory; eauto. i. des.
     esplits.
     + ss.
@@ -265,9 +297,9 @@ Proof.
     + etrans; eauto. etrans; eauto.
     + left. eapply paco9_mon; [apply sim_stmts_nil|]; ss.
       etrans; eauto.
-Grab Existential Variables.
-{ econs 2. }
-{ econs. econs 3. }
+Unshelve.
+all: try exact Time.bot.
+all: try exact None.
 Qed.
 
 Lemma sim_update_sim_thread:
@@ -276,15 +308,23 @@ Proof.
   pcofix CIH. i. pfold. ii. ss. splits; ss; ii.
   - inv TERMINAL_TGT. inv PR; ss.
   - exploit sim_update_mon; eauto. i.
-    inversion x0. subst. i.
+    inv x8. i.
     exploit (progress_program_step_non_update
                (RegFun.add r1 (fst (RegFile.eval_rmw rs rmw1 vr1)) rs) i2 nil); eauto.
     { inv REORDER; ss. }
     i. des.
-    destruct th2. exploit sim_update_step; eauto.
-    { rewrite RMW in *. ss. econs 2. eauto. }
-    i. des; eauto.
-    + exploit program_step_promise; eauto. i.
+    assert (SIM_CUR:
+              sim_update
+                (State.mk rs [Stmt.instr i2; Stmt.instr (Instr.update r1 l1 rmw1 or1 ow1)])
+                x1 sc1_src mem1_src
+                (State.mk (RegFun.add r1 vret1 rs) [Stmt.instr i2])
+                x5 sc1_tgt mem1_tgt).
+    { econs; eauto. }
+    destruct th2.
+    exploit sim_update_step; try exact SIM_CUR.
+    + rewrite RMW in *. ss. econs 2. eauto.
+    + i. des; eauto.
+      * exploit program_step_promise; eauto. i.
       exploit Thread.rtc_tau_step_future; eauto. s. i. des.
       exploit Thread.opt_step_future; eauto. s. i. des.
       exploit Thread.program_step_future; eauto. s. i. des.
@@ -292,22 +332,28 @@ Proof.
       { exploit Thread.program_step_promises_bot; eauto. s. i.
         eapply Local.bot_promise_consistent; eauto. }
       s. i. des.
-      exploit PROMISES; eauto. i. des.
-      * left.
-        unfold Thread.steps_failure in *. des.
-        esplits; [|eauto].
-        etrans; eauto. etrans; [|eauto].
-        inv STEP_SRC; eauto. econs 2; eauto. econs.
-        { econs. eauto. }
-        { etrans; eauto.
-          destruct e; by inv STEP; inv STATE; inv INSTR; inv REORDER. }
-      * right. esplits; [|eauto].
-        etrans; eauto. etrans; [|eauto].
-        inv STEP_SRC; eauto. econs 2; eauto. econs.
-        { econs. eauto. }
-        { etrans; eauto.
-          destruct e; by inv STEP; inv STATE; inv INSTR; inv REORDER. }
-    + inv SIM. inv STEP; inv STATE.
+      exploit PROMISES; eauto. intro PROMS.
+      assert (EVENT_SILENT: ThreadEvent.get_machine_event e_src = MachineEvent.silent).
+      { etrans; [exact EVENT|].
+        destruct e; inv STEP; inv STATE; inv INSTR; inv REORDER; ss.
+      }
+      destruct PROMS as [FAILUREP|PROMS].
+      { left.
+        unfold Thread.steps_failure in FAILUREP. des.
+        exists e2, e3. splits.
+        - etransitivity.
+          + eapply Thread.tau_opt_tau; eauto.
+          + exact STEPS0.
+        - exact FAILURE0.
+      }
+      { right. des.
+        exists st2_src0, lc2_src1, sc2_src0, mem2_src0. splits.
+        - etransitivity.
+          + eapply Thread.tau_opt_tau; eauto.
+          + exact STEPS0.
+        - eauto.
+      }
+    * inv SIM. inv STEP; inv STATE.
   - exploit sim_update_mon; eauto. i. des.
     exploit sim_update_step; eauto. i. des; eauto.
     + right. esplits; eauto.

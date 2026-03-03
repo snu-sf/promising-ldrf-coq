@@ -92,7 +92,8 @@ Module MemoryMerge.
     Memory.write promises0 mem0 loc from to val released promises2 mem2 kind.
   Proof.
     inv PROMISE2.
-    exploit promise_promise_promise; try exact PROMISE1; eauto.
+    exploit promise_promise_promise; try exact PROMISE1; eauto. i.
+    econs; eauto.
   Qed.
 
   Lemma add_remove

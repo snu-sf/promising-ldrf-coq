@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -44,7 +44,8 @@ Lemma reorder_abort_reserve
 Proof.
   inv STEP1. inv STEP; inv STEP1; inv LOCAL.
   inv STEP0; inv STEP. inv LOCAL. inv LOCAL0. esplits.
-  { econs; eauto. econs; eauto. econs; eauto. }
+  { econs; eauto. econs; eauto. econs; eauto.
+    econs; eauto. }
   { econs 2; eauto. econs; eauto. econs; eauto. econs.
     ii. inv PROMISE. erewrite Memory.add_o in PROMISE0; eauto. des_ifs.
     eapply CONSISTENT; eauto. }
@@ -112,7 +113,13 @@ Proof.
       left. splits; auto.
     + exploit MemoryReorder.add_remove; try exact PROMISES0; eauto. i. des.
       exploit MemoryReorder.add_remove; try exact MEM0; eauto. i. des.
-      right. esplits; eauto. econs; eauto. ss.
+      right. exists mem1', mem1'0. splits.
+      * econs 4; eauto.
+      * econs.
+        { exact ADD2. }
+        { exact ADD0. }
+        { exact TS. }
+        { i. discriminate. }
 Qed.
 
 Lemma reorder_promise_reserve_promise
@@ -136,7 +143,7 @@ Proof.
   { econs; eauto. inv STEP2.
     eapply memory_concrete_le_closed_msg; try apply CLOSED0.
     ii. erewrite (@Memory.add_o mem2 mem1') in GET; eauto. des_ifs. }
-  { econs; eauto. }
+  { econs; eauto. econs. }
 Qed.
 
 Lemma add_non_synch_loc loc0 prom0 loc1 from to msg prom1
@@ -229,8 +236,14 @@ Proof.
   exploit MemoryReorder.add_remove; eauto.
   { inv STEP2. eauto. }
   i. des. esplits.
-  { econs; eauto. i. inv PROMISE. eapply add_non_synch_loc; eauto. }
-  { econs; eauto. ss. inv STEP2. econs; eauto. }
+  { econs; eauto.
+    - econs; eauto.
+    - intro ORDW. inv PROMISE.
+      eapply add_non_synch_loc.
+      + eapply RELEASE; eauto.
+      + eassumption. }
+  { econs; eauto. ss. inv STEP2. econs; eauto.
+    econs. }
 Qed.
 
 Lemma reorder_reserve_step
@@ -252,34 +265,68 @@ Proof.
   - inv STEP. ss. exploit reorder_promise_reserve_promise; eauto.
     i. des; clarify; eauto.
     left. esplits.
-    + econs 1. econs; eauto.
-    + econs 1. econs; eauto.
+    + econs 1. econs.
+      * exact STEP1.
+      * ss.
+    + econs 1. econs.
+      * exact STEP2.
+      * ss.
   - left. inv STEP. ss. inv LOCAL0; ss.
     + esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs. }
+      * econs 1. econs.
+        { exact LOCAL. }
+        { ss. }
     + exploit reorder_reserve_read; eauto. i. des. esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
+      * econs 1. econs.
+        { exact STEP2. }
+        { ss. }
     + exploit reorder_reserve_write; eauto. i. des. esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
+      * econs 1. econs.
+        { exact STEP2. }
+        { ss. }
     + exploit reorder_reserve_read; eauto. i. des.
+      rename STEP1 into READ.
+      rename STEP2 into PROMISE_READ.
       exploit reorder_reserve_write; eauto. i. des.
+      rename STEP1 into WRITE.
+      rename STEP2 into PROMISE_WRITE.
       esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
+      * econs 1. econs.
+        { exact PROMISE_WRITE. }
+        { ss. }
     + exploit reorder_reserve_fence; eauto. i. des. esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
+      * econs 1. econs.
+        { exact STEP2. }
+        { ss. }
     + exploit reorder_reserve_fence; eauto. i. des. esplits.
-      * econs 2. econs; eauto.
-      * econs 1. econs; eauto; ss.
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
+      * econs 1. econs.
+        { exact STEP2. }
+        { ss. }
     + esplits.
       * econs 2. econs; eauto.
         econs. econs. inv LOCAL. inv LOCAL1. inv PROMISE.
         ii. eapply Memory.add_get1 in PROMISE; eauto.
-      * econs 1. econs; eauto.
+      * econs 1. econs.
+        { exact LOCAL. }
+        { ss. }
 Qed.
 
 Lemma reorder_reserves_step

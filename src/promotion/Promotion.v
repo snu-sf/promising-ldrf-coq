@@ -107,12 +107,14 @@ Module Promotion.
           * exploit SimThreadPromotion.sim_thread_terminal; eauto.
           * inv THREAD. unnw. econs.
             exploit SimThreadPromotion.sim_thread_promises_bot; eauto.
-        + clear st_src lc_src st_tgt lc_tgt x FIND_SRC0 FIND_TGT0 H SC MEM.
+        + rename x0 into WFLC.
+          try clear x.
+          clear FIND_SRC0 FIND_TGT0 H SC MEM.
           exploit sim_conf_find; eauto. i. des.
           exploit x0; eauto. i. des.
           exploit FIND_SRC; eauto. i. subst.
           exploit FIND_TGT; eauto. i. subst.
-          clear x0 x1 FIND_SRC FIND_TGT.
+          clear x0 x1 FIND_SRC FIND_TGT WFLC.
           exploit sim_conf_sim_thread_other; eauto. intro SIM_THREAD.
           exploit TERMINAL_TGT; eauto. i. des.
           split.
@@ -138,8 +140,11 @@ Module Promotion.
           * inv THREAD. unnw. econs.
             exploit SimThreadPromotion.sim_thread_promises_bot; eauto.
         + Configuration.simplify2.
-          clear st_src lc_src st_tgt lc_tgt x from to state local sc memory
-                FIND_SRC0 FIND_TGT0 H SC MEM STEP SIM2.
+          rename x0 into WFLC.
+          clear WFLC.
+          clear STEP SIM2.
+          clear st_src lc_src st_tgt lc_tgt from to state local sc memory
+                FIND_SRC0 FIND_TGT0 H SC MEM.
           exploit sim_conf_find; eauto. i. des.
           exploit x0; eauto. i. des.
           exploit FIND_SRC; eauto. i. subst.
@@ -192,6 +197,7 @@ Module Promotion.
         + inv FIND. ss.
         + inv SIM. eapply FIND_TGT; eauto.
       - repeat rewrite IdentMap.gsspec. condtac; ss. esplits; eauto.
+        unfold SimThreadPromotion.sim_thread_all in *. eauto.
       - i. revert FIND_SRC. rewrite IdentMap.gsspec. condtac; ss; i.
         revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
         exploit sim_conf_sim_thread_other; eauto. s. i.
@@ -231,9 +237,9 @@ Module Promotion.
               eapply SimThreadPromotion.sim_thread_reserve_consistent; eauto.
           + inv H.
             replace (IdentMap.add p (existT (fun lang : language => Language.state lang) lang state, local) ths1_src)
-              with ths1_src; auto.
-            apply IdentMap.eq_leibniz. ii.
-            rewrite -> IdentMap.gsident; auto.
+              with ths1_src
+              by (apply IdentMap.eq_leibniz; ii; rewrite -> IdentMap.gsident; auto).
+            econs.
         - econs 2. econs 2; eauto.
           + ii. subst. ss. destruct e0; ss.
           + exploit Thread.rtc_tau_step_future; try exact STEPS; eauto. s. i. des.
@@ -242,7 +248,8 @@ Module Promotion.
             exploit Thread.step_future; try exact STEP0; eauto. s. i. des.
             eapply SimThreadPromotion.sim_thread_reserve_consistent; eauto.
       }
-      rewrite <- EVENT0. esplits; eauto.
+      esplits.
+      { rewrite <- EVENT0. exact CSTEP. }
       exploit Configuration.opt_step_future; try exact CSTEP; eauto. s. i. des.
       hexploit Thread.rtc_all_step_prev_None; try eapply Thread.tau_opt_all; eauto. s. i. des.
       right. apply CIH. econs; ss.
@@ -257,6 +264,7 @@ Module Promotion.
         + inv FIND. ss.
         + inv SIM. eapply FIND_TGT; eauto.
       - repeat rewrite IdentMap.gsspec. condtac; ss. esplits; eauto.
+        unfold SimThreadPromotion.sim_thread_all in *. eauto.
       - i. revert FIND_SRC. rewrite IdentMap.gsspec. condtac; ss; i.
         revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
         exploit sim_conf_sim_thread_other; eauto. s. i.
@@ -289,7 +297,8 @@ Module Promotion.
           inv STEP0. inv LOCAL. inv LOCAL0. ss.
           ii. right. esplits; eauto.
       }
-      rewrite <- EVENT0. esplits; eauto.
+      esplits.
+      { rewrite <- EVENT0. exact CSTEP. }
       exploit Configuration.opt_step_future; try exact CSTEP; eauto. s. i. des.
       hexploit Thread.rtc_all_step_prev_None; try eapply Thread.tau_opt_all; [|econs 2|]; eauto. s. i. des.
       right. apply CIH. econs; ss.
@@ -304,6 +313,7 @@ Module Promotion.
         + inv FIND. ss.
         + inv SIM. eapply FIND_TGT; eauto.
       - repeat rewrite IdentMap.gsspec. condtac; ss. esplits; eauto.
+        unfold SimThreadPromotion.sim_thread_all in *. eauto.
       - i. revert FIND_SRC. rewrite IdentMap.gsspec. condtac; ss; i.
         revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
         exploit sim_conf_sim_thread_other; eauto. s. i.
@@ -345,7 +355,11 @@ Module Promotion.
       - repeat rewrite Threads.tids_add.
         repeat rewrite IdentSet.add_mem; ss.
         + rewrite Threads.tids_o. rewrite TID. ss.
-        + rewrite Threads.tids_o. rewrite x. ss.
+        + rewrite Threads.tids_o.
+          repeat match goal with
+                 | H: IdentMap.find tid ths1_src = Some _ |- _ => rewrite H
+                 end.
+          ss.
       - i. revert FIND. rewrite IdentMap.gsspec. condtac; ss; i.
         + inv FIND. ss.
         + inv SIM. eapply FIND_SRC; eauto.
@@ -397,9 +411,9 @@ Module Promotion.
               eapply SimThreadOther.sim_thread_consistent; eauto.
           + inv H.
             replace (IdentMap.add tid (existT (fun lang : language => Language.state lang) lang state, local) ths1_src)
-              with ths1_src; auto.
-            apply IdentMap.eq_leibniz. ii.
-            rewrite -> IdentMap.gsident; auto.
+              with ths1_src
+              by (apply IdentMap.eq_leibniz; ii; rewrite -> IdentMap.gsident; auto).
+            econs.
         - econs 2. econs 2; eauto.
           + ii. subst. ss. destruct e0; ss.
           + exploit Thread.rtc_tau_step_future; try exact STEPS; eauto. s. i. des.
@@ -408,14 +422,19 @@ Module Promotion.
             exploit Thread.step_future; try exact STEP0; eauto. s. i. des.
             eapply SimThreadOther.sim_thread_consistent; eauto.
       }
-      rewrite <- EVENT0. esplits; eauto.
+      esplits.
+      { rewrite <- EVENT0. exact CSTEP. }
       exploit Configuration.opt_step_future; try exact CSTEP; eauto. s. i. des.
       hexploit Thread.rtc_all_step_prev_None; try eapply Thread.tau_opt_all; eauto. s. i. des.
       right. apply CIH. econs; ss.
       - repeat rewrite Threads.tids_add.
         repeat rewrite IdentSet.add_mem; ss.
         + rewrite Threads.tids_o. rewrite TID. ss.
-        + rewrite Threads.tids_o. rewrite x. ss.
+        + rewrite Threads.tids_o.
+          repeat match goal with
+                 | H: IdentMap.find tid ths1_src = Some _ |- _ => rewrite H
+                 end.
+          ss.
       - i. revert FIND. rewrite IdentMap.gsspec. condtac; ss; i.
         + inv FIND. ss.
         + inv SIM. eapply FIND_SRC; eauto.
@@ -527,12 +546,24 @@ Module Promotion.
       esplits; eauto.
       left. unfold State.init. econs; ss; try refl.
       + instantiate (1 := 0). left. econs; eauto. refl.
-      + ii. rewrite Memory.bot_get in *. ss.
+      + ii. unfold Local.init. econs; ss.
+        econs; i; rewrite Memory.bot_get in *; ss.
+      + destruct (SimCommon.sim_memory_Equivalence l) as [REFL _ _].
+        apply REFL.
+      + ii. unfold SimCommon.tview_released_le_loc, SimCommon.view_le_loc.
+        split; [split; apply Time.bot_spec|].
+        unfold SimCommon.prev_released_le_loc.
+        destruct (Memory.get loc from Memory.init) as [[f msg]|] eqn:GET; auto.
+        destruct msg as [v rel'|]; auto.
+        destruct rel' as [t|]; auto.
+        unfold Memory.get, Memory.init, Cell.get, Cell.init, Cell.Raw.init in GET.
+        apply DOMap.singleton_find_inv in GET. des. inv GET0.
       + replace (Memory.max_ts l Memory.init) with Time.bot by ss.
         unfold Memory.get, Memory.init, Cell.get, Cell.init, Cell.Raw.init. ss.
         rewrite DOMap.singleton_eq. unfold Message.elt. eauto.
-      + i. rewrite Memory.bot_get. ss.
-      + ii. unfold Memory.get, Memory.init, Cell.get, Cell.init in GET.
+      + intros. apply Memory.bot_get.
+      + ii. unfold Local.init in *.
+        unfold Memory.get, Memory.init, Cell.get, Cell.init, Cell.Raw.init in GET.
         apply DOMap.singleton_find_inv in GET. des. inv GET0.
     - unfold Threads.init in *.
       rewrite IdentMap.Facts.map_o in *.
@@ -544,8 +575,13 @@ Module Promotion.
       exploit OTHER; eauto. i. des.
       unfold State.init. econs; ss; try refl.
       + f_equal. ss.
-      + i. rewrite Memory.bot_get. ss.
-      + ii. rewrite Memory.bot_get in *. ss.
+      + ii. unfold Local.init. econs; ss.
+        econs; i; rewrite Memory.bot_get in *; ss.
+      + destruct (SimCommon.sim_memory_Equivalence l) as [REFL _ _].
+        apply REFL.
+      + intros. apply Memory.bot_get.
+      + ii. unfold Local.init in *.
+        rewrite Memory.bot_get in *. ss.
   Qed.
 
   Theorem promote_behavior

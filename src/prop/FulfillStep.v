@@ -82,11 +82,15 @@ Lemma write_promise_fulfill
     <<ORD: Ordering.le Ordering.strong_relaxed ord -> Memory.nonsynch_loc loc (Local.promises lc0)>>.
 Proof.
   exploit Local.write_step_future; eauto. i. des.
-  inv WRITE. inv WRITE0. esplits; eauto.
-  refine (step_fulfill _ _ _ _ _ _ _); auto.
-  - refl.
-  - eapply MemoryFacts.promise_time_lt; eauto.
-    inv PROMISE; ss.
+  inv WRITE. inv WRITE0.
+  eexists. splits.
+  - econs; eauto. { econs; eauto. }
+  - refine (step_fulfill _ _ _ _ _ _ _); auto.
+    + refl.
+    + eapply MemoryFacts.promise_time_lt; eauto.
+      inv PROMISE; ss.
+  - ss.
+  - eauto.
 Qed.
 
 Lemma promise_fulfill_write
@@ -106,6 +110,7 @@ Proof.
   inv PROMISE. inv FULFILL.
   exploit MemorySplit.remove_promise_remove;
     try exact REMOVE; eauto; try apply WF2; try refl.
+  i. des. econs; eauto. econs; eauto.
 Qed.
 
 Lemma fulfill_step_promises_diff

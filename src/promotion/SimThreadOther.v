@@ -45,8 +45,7 @@ Module SimThreadOther.
       (FULFILLABLE: fulfillable l (Local.tview (Thread.local e_src)) (Thread.memory e_src)
                                   (Local.promises (Thread.local e_src)))
   .
-  Hint Constructors sim_thread.
-
+  Hint Constructors sim_thread : core.
   Lemma sim_thread_promise_step
         l e1_src
         pf e_tgt e1_tgt e2_tgt
@@ -351,7 +350,7 @@ Module SimThreadOther.
     - left. unfold Thread.steps_failure in *. des.
       exploit sim_thread_plus_step; eauto. s. i. des.
       destruct e_src0; ss. inv STEP_SRC.
-      destruct pf; try by (inv STEP; inv STEP0).
+      destruct pf; try sfby (inv STEP; inv STEP0).
       esplits; eauto.
     - right.
       exploit sim_thread_rtc_tau_step; try exact STEPS; eauto. i. des.

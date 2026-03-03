@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 From Stdlib Require Import List.
 
 From sflib Require Import sflib.
@@ -35,6 +35,7 @@ Inductive sim_local (pview:SimPromises.t) (lc_src lc_tgt:Local.t): Prop :=
     (PROMISES: SimPromises.sem pview SimPromises.bot (Local.promises lc_src) (Local.promises lc_tgt))
 .
 
+#[export]
 Program Instance sim_local_PreOrder: PreOrder (sim_local SimPromises.bot).
 Next Obligation.
   econs; try refl. apply SimPromises.sem_bot.
@@ -112,11 +113,14 @@ Proof.
   exploit sim_memory_closed_message; eauto. i.
   exploit Memory.promise_future; try apply PROMISE_SRC; try apply WF1_SRC; eauto.
   { unfold SimPromises.none_if, SimPromises.none_if_released.
-    destruct msg; try condtac; eauto. }
+    destruct msg as [val0 released0|]; simpl.
+    - destruct (SimPromises.mem loc to pview); eauto.
+      econs. econs.
+    - econs. }
   i. des.
   esplits; eauto.
-  - econs; eauto. SimPromises.none_if_tac. eauto.
-  - econs; eauto.
+  { econs; eauto. SimPromises.none_if_tac. econs; eauto. econs; eauto. }
+  { econs; eauto. }
 Qed.
 
 Lemma sim_local_promise_bot
@@ -328,8 +332,9 @@ Proof.
   }
   i. des.
   exploit promise_fulfill_write_sim_memory; try exact STEP_SRC; try exact STEP_SRC0; eauto.
-  { i. hexploit ORD0; eauto.
+  { i.
     eapply sim_local_nonsynch_loc; eauto.
+    apply ORD0. etrans; eauto.
   }
   i. des. subst. esplits; eauto.
   - apply TViewFacts.write_released_mon; ss;
@@ -474,9 +479,12 @@ Lemma sim_local_fence
     <<SC2: TimeMap.le sc2_src sc2_tgt>>.
 Proof.
   inv STEP_TGT. esplits; eauto.
-  - econs; eauto. i. eapply sim_local_nonsynch; eauto.
-    i. eapply sim_local_memory_bot; eauto. eapply PROMISES.
-    subst. destruct ordw_tgt; ss.
+  - econs; eauto.
+    + i. eapply sim_local_nonsynch; eauto.
+      eapply RELEASE. etrans; eauto.
+    + i. subst. destruct ordw_tgt; ss.
+      specialize (PROMISES eq_refl).
+      eapply sim_local_memory_bot; eauto.
   - econs; try apply LOCAL1. s.
     apply TViewFacts.write_fence_tview_mon; auto; try refl.
     apply TViewFacts.read_fence_tview_mon; auto; try refl.
@@ -498,13 +506,13 @@ Lemma sim_local_promise_consistent
 Proof.
   inv LOCAL. inv PROMISES. ii.
   destruct (Memory.get loc ts (Local.promises lc_tgt)) as [[]|] eqn:GETP.
-  - exploit LE; eauto. i. rewrite PROMISE in x. inv x.
+  - exploit LE; eauto. intro LEGET. rewrite PROMISE in LEGET. inv LEGET.
     destruct t0; ss.
     exploit CONS_TGT; eauto. i.
     eapply TimeFacts.le_lt_lt; eauto.
     inv TVIEW. inv CUR. eauto.
-  - exploit COMPLETE; eauto. i.
-    rewrite MemoryDomain.bot_spec in x. ss.
+  - exploit COMPLETE; eauto. intro NONE.
+    rewrite MemoryDomain.bot_spec in NONE. ss.
 Qed.
 
 Lemma sim_local_failure
@@ -515,7 +523,8 @@ Lemma sim_local_failure
   <<STEP_SRC: Local.failure_step lc1_src>>.
 Proof.
   inv STEP_TGT.
-  hexploit sim_local_promise_consistent; eauto.
+  hexploit sim_local_promise_consistent; eauto. i.
+  econs; eauto.
 Qed.
 
 Lemma sim_local_program_step
@@ -543,22 +552,22 @@ Lemma sim_local_program_step
 Proof.
   destruct th1_src. ss. subst. inv STEP_TGT; ss.
   inv LOCAL0; ss.
-  - esplits; (try by econs; [|econs 1]; eauto); ss.
+  - esplits; (try sfby econs; [|econs 1]; eauto); ss.
   - exploit sim_local_read; eauto; try refl. i. des.
-    esplits; (try by econs; [|econs 2]; eauto); ss.
-  - hexploit sim_local_write_bot; eauto; try refl; try by viewtac. i. des.
-    esplits; (try by econs; [|econs 3]; eauto); ss.
+    esplits; (try sfby econs; [|econs 2]; eauto); ss.
+  - hexploit sim_local_write_bot; eauto; try refl; try sfby viewtac. i. des.
+    esplits; (try sfby econs; [|econs 3]; eauto); ss.
   - exploit Local.read_step_future; eauto. i. des.
     exploit sim_local_read; eauto; try refl. i. des.
     exploit Local.read_step_future; eauto. i. des.
-    hexploit sim_local_write_bot; eauto; try refl; try by viewtac. i. des.
-    esplits; (try by econs; [|econs 4]; eauto); ss.
+    hexploit sim_local_write_bot; eauto; try refl; try sfby viewtac. i. des.
+    esplits; (try sfby econs; [|econs 4]; eauto); ss.
   - exploit sim_local_fence; eauto; try refl. i. des.
-    esplits; (try by econs; [|econs 5]; eauto); ss.
+    esplits; (try sfby econs; [|econs 5]; eauto); ss.
   - exploit sim_local_fence; eauto; try refl. i. des.
-    esplits; (try by econs; [|econs 6]; eauto); ss.
+    esplits; (try sfby econs; [|econs 6]; eauto); ss.
   - exploit sim_local_failure; eauto. i. des.
-    esplits; (try by econs; [|econs 7]; eauto); ss.
+    esplits; (try sfby econs; [|econs 7]; eauto); ss.
 Qed.
 
 Lemma sim_local_lower_src
@@ -586,7 +595,7 @@ Proof.
        end).
     inv LOCAL1. econs; ss. inv PROMISES0. econs; ss.
     + ii.
-      exploit LE; eauto. i.
+      exploit LE; eauto. intro LE_GET.
       exploit Memory.lower_get0; try exact PROMISES; eauto. i.
       erewrite Memory.lower_o; eauto.
       unfold SimPromises.none_if, SimPromises.none_if_released.
@@ -594,15 +603,17 @@ Proof.
       * rewrite SimPromises.set_o. condtac; ss.
         { des. subst. condtac; ss; cycle 1.
           { revert COND0. condtac; ss. des; congr. }
-          rewrite GET in x. inv x. destruct msg; ss. inv H1; ss.
+          rewrite GET in LE_GET. inv LE_GET. destruct msg; ss. inv H1; ss.
         }
         { guardH o. condtac.
           { revert COND0. condtac; ss.
             { des. subst. unguardH o. des; congr. }
             guardH o0. i.
-            rewrite x. repeat f_equal. SimPromises.none_if_tac.
+            rewrite LE_GET.
+            repeat f_equal. SimPromises.none_if_tac.
           }
-          rewrite x. repeat f_equal. SimPromises.none_if_tac.
+          rewrite LE_GET.
+          repeat f_equal. SimPromises.none_if_tac.
           revert COND0. condtac; ss.
         }
       * condtac; ss. des. subst. congr.
@@ -643,6 +654,7 @@ Lemma sim_local_nonsynch_src
     <<MEM2: sim_memory mem2_src mem1_tgt>>.
 Proof.
   inversion LOCAL1_SRC.
+  dup FINITE.
   destruct FINITE. rename x into dom.
   assert (FINITE' : forall (loc : Loc.t) (from to : Time.t) (msg : Message.t),
              Memory.get loc to (Local.promises lc1_src) = Some (from, msg) ->
@@ -659,31 +671,89 @@ Proof.
   }
   destruct a as [loc to]. i.
   destruct (Memory.get loc to (Local.promises lc1_src)) as [[? []]|] eqn:X; cycle 1.
-  { eapply IHdom; eauto. i. exploit FINITE'; eauto. i. inv x; ss.
-    inv H1. rewrite X in H. inv H. inv H0. }
-  { eapply IHdom; eauto. i. exploit FINITE'; eauto. i. inv x; ss.
-    inv H1. congr.
+  { eapply IHdom; eauto.
+    intros loc0 from0 to0 msg0 GET0 REL0.
+    exploit FINITE'; eauto. intro INDOM.
+    simpl in INDOM. destruct INDOM as [EQ|INDOM].
+    - inv EQ. rewrite X in GET0. clarify.
+    - exact INDOM.
+  }
+  { eapply IHdom; eauto.
+    intros loc0 from0 to0 msg0 GET0 REL0.
+    exploit FINITE'; eauto. intro INDOM.
+    simpl in INDOM. destruct INDOM as [EQ|INDOM].
+    - inv EQ. congr.
+    - exact INDOM.
   }
   destruct released; cycle 1.
-  { eapply IHdom; eauto. i. exploit FINITE'; eauto. i. inv x; ss.
-    inv H1. rewrite H in X. inv X. ss.
+  { eapply IHdom; eauto.
+    intros loc0 from0 to0 msg0 GET0 REL0.
+    exploit FINITE'; eauto. intro INDOM.
+    simpl in INDOM. destruct INDOM as [EQ|INDOM].
+    - inv EQ. rewrite X in GET0. inv GET0. ss.
+    - exact INDOM.
   }
   exploit MemoryFacts.promise_exists_None; eauto.
-  { eapply MemoryFacts.released_time_lt; [by apply MEM1_SRC|]. apply LOCAL1_SRC. eauto. }
-  i. des.
-  exploit Memory.promise_future; try exact x0; try apply LOCAL1_SRC; eauto. i. des.
-  exploit sim_local_lower_src; eauto. i. des.
-  exploit IHdom; eauto.
+  { eapply MemoryFacts.released_time_lt; [sfby apply MEM1_SRC|]. apply LOCAL1_SRC. eauto. }
+  intros [promises2 [mem2 PROMISE_NONE]].
+  assert (MSG_CLOSED_NONE: Memory.closed_message (Message.concrete val None) mem2).
+  { econs 1. econs. }
+  pose proof
+    (Memory.promise_future
+       (promises1:=Local.promises lc1_src) (mem1:=mem1_src)
+       (loc:=loc) (from:=t) (to:=to) (msg:=Message.concrete val None)
+       (promises2:=promises2) (mem2:=mem2)
+       (kind:=Memory.op_kind_lower (Message.concrete val (Some t0)))
+       PROMISES FINITE0 BOT MEM1_SRC MSG_CLOSED_NONE PROMISE_NONE)
+    as FUTURE_PROMISE.
+  destruct FUTURE_PROMISE as [LE_PROMISES2 [FINITE2 [BOT2 [CLOSED2_PROM FUTURE2]]]].
+  assert (STEP_LOWER:
+            Local.promise_step lc1_src mem1_src loc t to (Message.concrete val None)
+                               (Local.mk (Local.tview lc1_src) promises2) mem2
+                               (Memory.op_kind_lower (Message.concrete val (Some t0)))).
+  { econs; [exact PROMISE_NONE|exact MSG_CLOSED_NONE|refl]. }
+  pose proof
+    (sim_local_lower_src
+       (pview1:=pview)
+       (lc1_src:=lc1_src) (sc1_src:=sc1_src) (mem1_src:=mem1_src)
+       (lc1_tgt:=lc1_tgt) (mem1_tgt:=mem1_tgt)
+       (lc2_src:=Local.mk (Local.tview lc1_src) promises2) (mem2_src:=mem2)
+       (loc:=loc) (from:=t) (to:=to) (val:=val) (released:=Some t0)
+       LOCAL1 MEM1 LOCAL1_SRC LOCAL2_TGT SC1_SRC MEM1_SRC STEP_LOWER)
+    as LOWER_SRC.
+  destruct LOWER_SRC as [LOCAL2X [MEM2 WF2_SRC]].
+  destruct LOCAL2X as [pview2 LOCAL2].
+  assert (SC1_SRC2: Memory.closed_timemap sc1_src mem2).
   { eapply Memory.future_closed_timemap; eauto. }
-  { eapply TView.future_closed; eauto. }
-  { s. i. inv x0. revert H.
-    erewrite Memory.lower_o; eauto. condtac; ss.
-    - i. des. inv H. ss.
-    - guardH o. i. exploit FINITE'; eauto. i. des; ss. inv x.
-      unguardH o. des; congr.
+  assert (CLOSED2: Memory.closed mem2).
+  { exact CLOSED2_PROM. }
+  assert (TVIEW_WF2: TView.wf (Local.tview (Local.mk (Local.tview lc1_src) promises2))).
+  { inv WF2_SRC. ss. }
+  assert (TVIEW_CLOSED2: TView.closed (Local.tview (Local.mk (Local.tview lc1_src) promises2)) mem2).
+  { inv WF2_SRC. ss. }
+  assert (FINITE2': forall (loc0 : Loc.t) (from0 to0 : Time.t) (msg0 : Message.t),
+            Memory.get loc0 to0 promises2 = Some (from0, msg0) ->
+            (match msg0 with
+             | Message.concrete _ (Some _) => True
+             | _ => False
+             end) ->
+            In (loc0, to0) dom).
+  { intros loc0 from0 to0 msg0 GET0 REL0.
+    inv PROMISE_NONE. revert GET0.
+    erewrite Memory.lower_o; eauto. intros GET1.
+    destruct (loc_ts_eq_dec (loc0, to0) (loc, to)) as [LOCEQ|LOCNE].
+    - simpl in GET1. inv GET1. ss.
+    - simpl in GET1. exploit FINITE'; eauto. intro INDOM.
+      simpl in INDOM. destruct INDOM as [EQ|INDOM].
+      + inv EQ. des; congr.
+      + exact INDOM.
   }
-  i. des. esplits; try exact NONSYNCH2; eauto.
-  econs 2; eauto. econs.
-  - econs. econs 1. econs; eauto.
-  - ss.
+  exploit (IHdom pview2 (Local.mk (Local.tview lc1_src) promises2) sc1_src mem2 lc1_tgt sc1_tgt mem1_tgt); eauto.
+  i. des. esplits.
+  - econs 2; eauto. econs.
+    + econs. econs 1. econs; eauto.
+    + ss.
+  - exact NONSYNCH2.
+  - exact LOCAL0.
+  - exact MEM0.
 Qed.

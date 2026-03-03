@@ -42,8 +42,8 @@ Module MemorySplit.
       + econs; ss. rewrite DOMap.gss. auto.
       + apply DOMap.eq_leibniz. ii.
         rewrite ? DOMap.grspec, DOMap.gsspec. condtac; auto.
-  Grab Existential Variables.
-    { eapply Cell.Raw.lower_wf; eauto. apply mem0. }
+  Unshelve.
+    { eapply Cell.Raw.lower_wf; eauto. econs; eauto. apply mem0. }
   Qed.
 
   Lemma remove_promise_remove
@@ -61,7 +61,7 @@ Module MemorySplit.
   Proof.
     exploit remove_lower_remove; eauto. i. des.
     exploit Memory.lower_exists_le; eauto. i. des.
-    esplits; eauto.
+    esplits; eauto. econs; eauto.
   Qed.
 
   Lemma commute_remove_split_remove_remove
@@ -87,7 +87,7 @@ Module MemorySplit.
         clear -o1. des; congr.
     }
     i. des. esplits; eauto.
-    cut (mem4 = mem3); [by i; subst|].
+    cut (mem4 = mem3); [i; subst; eauto|].
     apply Memory.ext. i.
     erewrite Memory.remove_o; eauto. erewrite Memory.remove_o; eauto.
     erewrite Memory.split_o; eauto. erewrite (@Memory.remove_o mem3); eauto.

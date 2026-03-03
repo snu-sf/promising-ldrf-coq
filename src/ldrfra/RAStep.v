@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -83,8 +83,7 @@ Module RAThread.
         (STEPS: steps rels2 rels3 e2 e3):
         steps rels1 rels3 e1 e3
     .
-    Hint Constructors steps.
-
+    Hint Constructors steps : core.
     Inductive tau_steps rels1: forall (rels2: ReleaseWrites.t) (e1 e2: Thread.t lang), Prop :=
     | tau_steps_refl
         e:
@@ -96,8 +95,7 @@ Module RAThread.
         (STEPS: tau_steps rels2 rels3 e2 e3):
         tau_steps rels1 rels3 e1 e3
     .
-    Hint Constructors tau_steps.
-
+    Hint Constructors tau_steps : core.
     Inductive opt_step rels1: forall (rels2: ReleaseWrites.t) (e: ThreadEvent.t) (e1 e2: Thread.t lang), Prop :=
     | step_none
         e:
@@ -107,8 +105,7 @@ Module RAThread.
         (STEP: step rels1 rels2 e e1 e2):
         opt_step rels1 rels2 e e1 e2
     .
-    Hint Constructors opt_step.
-
+    Hint Constructors opt_step : core.
 
     Lemma step_ord_step
           rels1 rels2 e e1 e2
@@ -353,7 +350,7 @@ Module RAThread.
         hexploit promise_rels_wf; eauto. i.
         cut (ReleaseWrites.wf rels1 promises2 mem2).
         { i. repeat condtac; ss. ii. inv IN; eauto. inv H1.
-          exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+          exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
           exploit Memory.remove_get0; eauto. i. des.
           esplits; eauto. }
         ii. exploit H; eauto. i. des. esplits; eauto.
@@ -362,7 +359,7 @@ Module RAThread.
         hexploit promise_rels_wf; eauto. i.
         cut (ReleaseWrites.wf rels1 promises2 mem2).
         { i. repeat condtac; ss. ii. inv IN; eauto. inv H1.
-          exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+          exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
           exploit Memory.remove_get0; eauto. i. des.
           esplits; eauto. }
         ii. exploit H; eauto. i. des. esplits; eauto.
@@ -398,12 +395,12 @@ Module RAThread.
         inv DISJOINT. exploit DISJOINT0; eauto. i. des. exfalso.
         exploit Memory.get_ts; try exact GETP. i. des; try congr.
         exploit Memory.get_ts; try exact GET. i. des; try congr.
-        apply (x0 to); econs; try refl; ss.
+        apply (x1 to); econs; try refl; ss.
       - exploit Memory.remove_get0; try exact PROMISES. i. des.
         inv DISJOINT. exploit DISJOINT0; eauto. i. des. exfalso.
         exploit Memory.get_ts; try exact GETP. i. des; try congr.
         exploit Memory.get_ts; try exact GET. i. des; try congr.
-        apply (x0 to); econs; try refl; ss.
+        apply (x1 to); econs; try refl; ss.
     Qed.
 
     Lemma step_rels_disjoint
@@ -423,10 +420,10 @@ Module RAThread.
       - exploit RELS; eauto. i. des. ss.
       - exploit RELS; eauto. i. des. ss.
       - inv LOCAL0. inv STEP. inv WRITE. ss. revert IN.
-        repeat condtac; ss; i; des; try by (exploit RELS; eauto; i; des; ss).
+        repeat condtac; ss; i; des; try sfby (exploit RELS; eauto; i; des; ss).
         inv IN. eapply promise_rels_disjoint; eauto.
       - inv LOCAL1. inv STEP. inv LOCAL2. inv STEP. inv WRITE. ss. revert IN.
-        repeat condtac; ss; i; des; try by (exploit RELS; eauto; i; des; ss).
+        repeat condtac; ss; i; des; try sfby (exploit RELS; eauto; i; des; ss).
         inv IN. eapply promise_rels_disjoint; eauto.
       - exploit RELS; eauto. i. des. ss.
       - exploit RELS; eauto. i. des. ss.
@@ -700,7 +697,7 @@ Module RAThread.
           (STEP: step rels1 rels2 e e1 e2):
       <<PROMISES2: reserve_only (Local.promises (Thread.local e2))>>.
     Proof.
-      inv STEP. inv STEP0; inv STEP; inv LOCAL; ss; try by (inv LOCAL0; ss).
+      inv STEP. inv STEP0; inv STEP; inv LOCAL; ss; try (inv LOCAL0; ss).
       - destruct (L loc) eqn:LOC.
         + ii. destruct msg.
           { exploit PF; ss. }
@@ -722,8 +719,8 @@ Module RAThread.
           * erewrite Memory.lower_o; eauto. condtac; ss; eauto.
             i. des. subst. congr.
           * erewrite Memory.remove_o; eauto. condtac; ss; eauto.
-      - inv LOCAL0. inv STEP. ss.
-      - inv LOCAL0. inv STEP. inv WRITE. ss.
+      - inv STEP. ss.
+      - inv STEP. inv WRITE. ss.
         ii. revert GET. erewrite Memory.remove_o; eauto. condtac; ss.
         guardH o. inv PROMISE; ss.
         + erewrite Memory.add_o; eauto. condtac; ss; eauto.
@@ -925,8 +922,7 @@ Module RAConfiguration.
         (STEPS: steps rels2 rels3 c2 c3):
         steps rels1 rels3 c1 c3
     .
-    Hint Constructors steps.
-
+    Hint Constructors steps : core.
     Lemma steps_trans
           rels1 rels2 rels3 c1 c2 c3
           (STEPS1: steps rels1 rels2 c1 c2)
@@ -1076,20 +1072,20 @@ Module RAConfiguration.
       inv STEP. inv STEP0; inv STEP; inv LOCAL; inv WRITE; ss.
       - inv LOCAL0. inv STEP. inv WRITE.
         exploit Memory.promise_disjoint; try eapply WF; try eapply DISJOINT2; eauto. i. des.
-        exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+        exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
         destruct (Memory.get loc to (Local.promises lc)) as [[]|] eqn:GETP; ss.
         exfalso.
-        exploit MemoryFacts.promise_time_lt; eauto; try by (inv PROMISE; ss). i.
+        exploit MemoryFacts.promise_time_lt; eauto; try sfby (inv PROMISE; ss). i.
         inv DISJOINT0. hexploit DISJOINT1; eauto. i. des.
         exploit Memory.get_ts; try exact GETP. i. des.
         { subst. ss. }
         apply (H0 to); econs; ss; refl.
       - inv LOCAL1. inv STEP. inv LOCAL2. inv STEP. inv WRITE.
         exploit Memory.promise_disjoint; try eapply WF; try eapply DISJOINT2; eauto. i. des.
-        exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+        exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
         destruct (Memory.get loc to (Local.promises lc)) as [[]|] eqn:GETP; ss.
         exfalso.
-        exploit MemoryFacts.promise_time_lt; eauto; try by (inv PROMISE; ss). i.
+        exploit MemoryFacts.promise_time_lt; eauto; try sfby (inv PROMISE; ss). i.
         inv DISJOINT0. hexploit DISJOINT1; eauto. i. des.
         exploit Memory.get_ts; try exact GETP. i. des.
         { subst. ss. }
@@ -1156,11 +1152,11 @@ Module RAConfiguration.
       inv STEP. inv STEP0; inv STEP; inv LOCAL; ss.
       - inv LOCAL0. inv STEP. inv WRITE0.
         exploit RAThread.promise_rels_wf; eauto. i. des.
-        exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+        exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
         congr.
       - inv LOCAL1. inv STEP. inv LOCAL2. inv STEP. inv WRITE0. ss.
         exploit RAThread.promise_rels_wf; eauto. i. des.
-        exploit Memory.promise_get0; eauto; try by (inv PROMISE; ss). i. des.
+        exploit Memory.promise_get0; eauto; try sfby (inv PROMISE; ss). i. des.
         congr.
     Qed.
 

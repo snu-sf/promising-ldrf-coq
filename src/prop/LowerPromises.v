@@ -32,8 +32,7 @@ Module LowerPromises.
   | message_rel_reserve:
       message_rel Message.reserve Message.reserve
   .
-  Hint Constructors message_rel.
-
+  Hint Constructors message_rel : core.
   Inductive promises_rel (promises1 promises2: Memory.t): Prop :=
   | promises_rel_intro
       (SOUND: forall loc from to msg1
@@ -140,7 +139,10 @@ Module LowerPromises.
                                   (Message.concrete val None)); eauto.
     { exploit Memory.get_ts; eauto. i. des; ss.
       subst. rewrite BOT in GET1. ss. }
-    { econs. ss. }
+    { econs. econs. }
+    i. des.
+    esplits; eauto.
+    { econs. econs. }
     i. des.
     esplits; eauto.
     - econs; i.
@@ -198,7 +200,7 @@ Module LowerPromises.
     - econs; eauto. econs.
       + econs 3; eauto. econs. ss.
         unfold TimeMap.bot. apply Time.bot_spec.
-      + econs. ss.
+      + econs. ss. econs.
       + eauto.
     - ss.
     - ss.
@@ -211,7 +213,7 @@ Module LowerPromises.
     <<STATE: (Thread.state e1) = (Thread.state e2)>> /\
     <<TVIEW: (Local.tview (Thread.local e1)) = (Local.tview (Thread.local e2))>>.
   Proof.
-    induction STEPS; try by (splits; eauto). des.
+    induction STEPS; try sfby (splits; eauto). des.
     inv H. inv USTEP; eauto. splits.
     - econs 2; [|eauto].
       econs; [econs; econs; eauto|].

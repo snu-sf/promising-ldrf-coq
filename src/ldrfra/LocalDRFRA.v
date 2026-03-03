@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 From Stdlib Require Import Program.
 
 From sflib Require Import sflib.
@@ -67,12 +67,12 @@ Section LocalDRFRA.
       - inv LOCAL0. inv STEP. eauto.
       - inv LOCAL1. inv STEP. eauto. }
     des. clear rels3 e3 e STEP EVENT. exists from.
-    dependent induction STEPS; try by (esplits; eauto).
+    dependent induction STEPS; try sfby (esplits; eauto).
     hexploit RAThread.step_reserve_only; try exact STEP; eauto. i. des.
     exploit RAThread.step_future; eauto. i. des.
     exploit IHSTEPS; eauto. i. des.
     clear IHSTEPS.
-    inv STEP. inv STEP0; inv STEP; [|inv LOCAL]; ss; try by (esplits; eauto).
+    inv STEP. inv STEP0; inv STEP; [|inv LOCAL]; ss; try sfby (esplits; eauto).
     - splits; ss.
       revert GET0. inv LOCAL. inv PROMISE.
       + erewrite Memory.add_o; eauto. condtac; ss.
@@ -103,7 +103,7 @@ Section LocalDRFRA.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
       + erewrite Memory.split_o; eauto. condtac; ss.
         { des. subst. ss. }
         guardH o. condtac; ss.
@@ -114,14 +114,14 @@ Section LocalDRFRA.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
       + erewrite Memory.lower_o; eauto. condtac; ss.
         { des. subst. ss. }
         guardH o. i. split; ss.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
     - destruct (classic ((loc, to) = (loc0, tsw))).
       { exfalso. symmetry in H0. inv H0.
         assert (Time.le to ((TView.cur (Local.tview lc2)).(View.rlx) loc)).
@@ -140,7 +140,7 @@ Section LocalDRFRA.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
       + erewrite Memory.split_o; eauto. condtac; ss.
         { des. subst. ss. }
         guardH o. condtac; ss.
@@ -151,14 +151,14 @@ Section LocalDRFRA.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
       + erewrite Memory.lower_o; eauto. condtac; ss.
         { des. subst. ss. }
         guardH o. i. split; ss.
         unfold ReleaseWrites.append in *. ss. split; i.
         * apply RELS. repeat condtac; ss. right. ss.
         * exploit RELS0; eauto. repeat condtac; ss. i. des; ss.
-          inv x. ss.
+          inv x0. ss.
   Qed.
 
   Lemma write_exists

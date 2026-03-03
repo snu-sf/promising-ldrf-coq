@@ -48,8 +48,8 @@ Proof.
     destruct e_tgt; ss. esplits; eauto; ss.
     + econs 1.
     + ss.
-    + by inv LOCAL0.
-    + by inv LOCAL0.
+    + sfby inv LOCAL0.
+    + sfby inv LOCAL0.
     + left. eapply paco9_mon; [apply sim_stmts_nil|]; ss.
       * etrans; [eauto|].
         symmetry. apply RegFile.eq_except_singleton.

@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 

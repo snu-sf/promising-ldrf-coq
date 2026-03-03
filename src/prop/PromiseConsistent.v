@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -251,7 +251,7 @@ Lemma promise_consistent_promise_read
   Time.lt to t.
 Proof.
   inv STEP. exploit CONS; eauto. s. i.
-  apply TimeFacts.join_lt_des in x. des.
+  apply TimeFacts.join_lt_des in x0. des.
   apply TimeFacts.join_lt_des in AC. des.
   revert BC0. unfold View.singleton_ur_if. condtac; ss.
   - unfold TimeMap.singleton, LocFun.add. condtac; ss.
@@ -275,7 +275,7 @@ Proof.
     i. des. inv MSG_LE.
     rewrite X0 in *. inv GET.
     exploit CONS; eauto. i. ss.
-    apply TimeFacts.join_lt_des in x. des.
+    apply TimeFacts.join_lt_des in x0. des.
     left. revert BC. unfold TimeMap.singleton, LocFun.add. condtac; ss.
   - inv STEP. inv WRITE.
     exploit Memory.promise_get1_promise; eauto.

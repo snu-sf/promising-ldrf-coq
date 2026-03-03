@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -131,9 +131,7 @@ Section MIDDLE.
     :
       sim_memory_content_strong F extra extra_all loc ts (Some (from, Message.reserve)) None
   .
-  Hint Constructors sim_memory_content_strong.
-  Hint Constructors sim_memory_content.
-
+  Hint Constructors sim_memory_content_strong : core.  Hint Constructors sim_memory_content : core.
   Lemma sim_memory_content_strong_sim_memory_content
         loc ts F extra get0 get1 extra_all
         (SIM: sim_memory_content_strong F extra extra_all loc ts get0 get1)
@@ -185,12 +183,12 @@ Section MIDDLE.
     rewrite GETTGT in *. inv MEM0.
     { des; clarify; eauto.
       set (MEM0:=(sim_memory_strong_contents MEM) loc from_src).
-      inv MEM0; try by (exfalso; eapply NEXTRA0; eauto).
+      inv MEM0; try (exfalso; eapply NEXTRA0; eauto).
       eapply (sim_memory_strong_wf MEM) in EXTRA. des.
       apply UNIQUE in EXTRA0. subst. eauto. }
     { des; clarify; eauto.
       set (MEM0:=(sim_memory_strong_contents MEM) loc from_src).
-      inv MEM0; try by (exfalso; eapply NEXTRA0; eauto).
+      inv MEM0; try (exfalso; eapply NEXTRA0; eauto).
       eapply (sim_memory_strong_wf MEM) in EXTRA. des.
       apply UNIQUE in EXTRA0. subst. eauto. }
   Qed.
@@ -208,11 +206,11 @@ Section MIDDLE.
     rewrite GETSRC in *. inv MEM0.
     { des; clarify; eauto.
       set (MEM0:=(sim_memory_strong_contents MEM) loc from).
-      inv MEM0; try by (exfalso; eapply NEXTRA0; eauto).
+      inv MEM0; try (exfalso; eapply NEXTRA0; eauto).
       rewrite NONE in *. clarify. }
     { des; clarify; eauto.
       set (MEM0:=(sim_memory_strong_contents MEM) loc from).
-      inv MEM0; try by (exfalso; eapply NEXTRA0; eauto).
+      inv MEM0; try (exfalso; eapply NEXTRA0; eauto).
       rewrite NONE in *. clarify. }
     { exploit ((sim_memory_strong_wf MEM) loc from to_src); eauto. i. des.
       set (MEM0:=(sim_memory_strong_contents MEM) loc from). inv MEM0; ss.
@@ -238,7 +236,7 @@ Section MIDDLE.
   Proof.
     destruct (classic (exists to_src, <<EXTRA: extra loc to_src to_tgt>>)) as [EXTRA|NEXTRA].
     { des. set (MEM0:=(sim_memory_contents MEM) loc to_src).
-      inv MEM0; try by (exfalso; eapply NEXTRA; eauto).
+      inv MEM0; try (exfalso; eapply NEXTRA; eauto).
       assert (TS1: Time.lt to_src ts).
       { eapply (sim_memory_wf MEM) in EXTRA0. des.
         eapply UNIQUE in EXTRA. subst. eapply LB; auto. }
@@ -263,7 +261,7 @@ Section MIDDLE.
           i. subst. timetac.
         }
         { set (MEM0:=(sim_memory_contents MEM) loc t).
-          inv MEM0; try by (exfalso; eapply NEXTRA0; eauto).
+          inv MEM0; try (exfalso; eapply NEXTRA0; eauto).
           eapply UNIQUE0 in EXTRA1. subst.
           hexploit Memory.get_disjoint.
           { symmetry. apply H4. }
@@ -296,7 +294,7 @@ Section MIDDLE.
           i. des; subst.
           { exfalso. eapply NEXTRA. eauto. }
           { set (MEM0:=(sim_memory_contents MEM) loc t).
-            inv MEM0; try by (exfalso; eapply NEXTRA1; eauto).
+            inv MEM0; try (exfalso; eapply NEXTRA1; eauto).
             eapply UNIQUE in EXTRA0. subst.
             hexploit Memory.get_disjoint.
             { symmetry. apply H2. }
@@ -357,7 +355,7 @@ Section MIDDLE.
       { left. auto. }
       { right. auto. }
       { i. set (MEM0:=(sim_memory_strong_contents MEM) loc to_src0).
-        inv MEM0; ss; try by (exfalso; eapply NEXTRA; eauto). }
+        inv MEM0; ss; try (exfalso; eapply NEXTRA; eauto). }
     }
   Qed.
 
@@ -562,7 +560,7 @@ Section MIDDLE.
           as [[from_src' EXTRA]|].
         { hexploit WF; eauto. i. des.
           set (MEM0:=proj1 (CELL from_src')).
-          inv MEM0; try by (exfalso; eapply NEXTRA; eauto).
+          inv MEM0; try (exfalso; eapply NEXTRA; eauto).
           eapply UNIQUE in EXTRA0. subst.
           hexploit (@Cell.add_exists cell_src0 from_src' a msg_src); auto.
           { i. erewrite Cell.remove_o in GET2; eauto. des_ifs.
@@ -834,7 +832,7 @@ Section MIDDLE.
       inv MEM1. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -844,7 +842,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -859,7 +857,7 @@ Section MIDDLE.
       inv MEM0; ss. inv MEM1; ss. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -870,7 +868,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -881,8 +879,8 @@ Section MIDDLE.
       }
       { eapply sim_memory_extra_inj; eauto; ss; eauto.  }
     }
-    { inv MEM0; ss; try by (exfalso; eapply NEXTRA; right; eauto).
-      inv MEM1; ss; try by (exfalso; eapply NEXTRA; right; eauto).
+    { inv MEM0; ss; try (exfalso; eapply NEXTRA; right; eauto).
+      inv MEM1; ss; try (exfalso; eapply NEXTRA; right; eauto).
       exploit ((sim_memory_wf MEM) loc from to).
       { right. auto. } i. des.
       eapply UNIQUE in EXTRA0. eapply UNIQUE in EXTRA1. subst. auto.
@@ -965,7 +963,7 @@ Section MIDDLE.
         { eapply MEM0. }
         { eapply MEM1. }
       }
-      { esplits; eauto. econs. }
+      { esplits; eauto. econs. econs. econs. }
     }
     { ii. exploit sim_memory_same_concrete_messages_le.
       { eapply MEM0. }

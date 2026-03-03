@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -28,15 +28,13 @@ Inductive tau T (step: forall (e:ThreadEvent.t) (e1 e2:T), Prop) (e1 e2:T): Prop
     (TSTEP: step e e1 e2)
     (EVENT: ThreadEvent.get_machine_event e = MachineEvent.silent)
 .
-Hint Constructors tau.
-
+Hint Constructors tau : core.
 Inductive union E T (step: forall (e:E) (e1 e2:T), Prop) (e1 e2:T): Prop :=
 | union_intro
     e
     (USTEP: step e e1 e2)
 .
-Hint Constructors union.
-
+Hint Constructors union : core.
 Lemma tau_mon T (step1 step2: forall (e:ThreadEvent.t) (e1 e2:T), Prop)
       (STEP: step1 <3= step2):
   tau step1 <2= tau step2.
@@ -88,8 +86,7 @@ Module Thread.
         (LOCAL: Local.program_step e lc1 sc1 mem1 lc2 sc2 mem2):
         program_step e (mk st1 lc1 sc1 mem1) (mk st2 lc2 sc2 mem2)
     .
-    Hint Constructors program_step.
-
+    Hint Constructors program_step : core.
     Inductive step: forall (pf:bool) (e:ThreadEvent.t) (e1 e2:t), Prop :=
     | step_promise
         pf e e1 e2
@@ -100,29 +97,24 @@ Module Thread.
         (STEP: program_step e e1 e2):
         step true e e1 e2
     .
-    Hint Constructors step.
-
+    Hint Constructors step : core.
     Inductive step_allpf (e:ThreadEvent.t) (e1 e2:t): Prop :=
     | step_nopf_intro
         pf
         (STEP: step pf e e1 e2)
     .
-    Hint Constructors step_allpf.
-
+    Hint Constructors step_allpf : core.
     Lemma allpf pf: step pf <3= step_allpf.
     Proof.
       i. econs. eauto.
     Qed.
 
     Definition pf_tau_step := tau (step true).
-    Hint Unfold pf_tau_step.
-
+    Hint Unfold pf_tau_step : core.
     Definition tau_step := tau step_allpf.
-    Hint Unfold tau_step.
-
+    Hint Unfold tau_step : core.
     Definition all_step := union step_allpf.
-    Hint Unfold all_step.
-
+    Hint Unfold all_step : core.
     Inductive opt_step: forall (e:ThreadEvent.t) (e1 e2:t), Prop :=
     | step_none
         e:
@@ -132,8 +124,7 @@ Module Thread.
         (STEP: step pf e e1 e2):
         opt_step e e1 e2
     .
-    Hint Constructors opt_step.
-
+    Hint Constructors opt_step : core.
     Inductive opt_promise_step: forall (e:ThreadEvent.t) (e1 e2:t), Prop :=
     | opt_promise_step_none
         e1:
@@ -184,8 +175,7 @@ Module Thread.
       exists e2 e3,
         <<STEPS: rtc tau_step e1 e2>> /\
         <<FAILURE: step true ThreadEvent.failure e2 e3>>.
-    Hint Unfold steps_failure.
-
+    Hint Unfold steps_failure : core.
 
     (* consistency *)
 
@@ -501,7 +491,7 @@ Module Thread.
       <<PREV: Memory.prev_None (memory e1) (memory e2)>>.
     Proof.
       inv STEP; inv STEP0; inv LOCAL; ss;
-        try by ii; eapply GET_PREV; eauto.
+        try sfby ii; eapply GET_PREV; eauto.
       - eapply Memory.promise_prev_None; eauto.
       - inv LOCAL0. inv WRITE. ss.
         eapply Memory.promise_prev_None; eauto.
@@ -567,15 +557,13 @@ Module Thread.
         pf loc from to
         (STEP: step pf (ThreadEvent.promise loc from to Message.reserve Memory.op_kind_add) e1 e2)
     .
-    Hint Constructors reserve_step.
-
+    Hint Constructors reserve_step : core.
     Inductive cancel_step (e1 e2:t): Prop :=
     | cancel_step_intro
         pf loc from to
         (STEP: step pf (ThreadEvent.promise loc from to Message.reserve Memory.op_kind_cancel) e1 e2)
     .
-    Hint Constructors cancel_step.
-
+    Hint Constructors cancel_step : core.
     Lemma reserve_step_tau_step e1 e2
           (RESERVE: reserve_step e1 e2)
       :

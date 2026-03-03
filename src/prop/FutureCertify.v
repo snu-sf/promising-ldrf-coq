@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -130,9 +130,20 @@ Module FutureCertify.
       ii. exploit (CONSISTENT0 mem1 TimeMap.bot sc1); eauto. i. des.
       eapply Trace.silent_steps_tau_steps in STEPS; cycle 1.
       { eapply List.Forall_impl; eauto. i. ss. des. auto. }
-      unguard. des.
-      { left. unfold Thread.steps_failure. destruct e1. ss. esplits; eauto. }
-      { right. esplits; eauto. }
+      unguard.
+      match goal with
+      | H: _ \/ _ |- _ =>
+          destruct H as [FAILURE | PROMISES]
+      end.
+      { left. des. red. unfold Thread.steps_failure.
+        destruct e1. ss. esplits.
+        - exact STEPS.
+        - econs 2. econs; eauto. eapply Local.step_failure; eauto.
+      }
+      { right. des. esplits.
+        - etrans; eauto.
+        - eauto.
+      }
     Qed.
 
     Lemma future_consistent

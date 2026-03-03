@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -211,7 +211,9 @@ Section SIM.
         { eapply FLOCAL. }
         { econs 2. }
         { refl. }
-        { refl. }
+        { econs; eauto. }
+        { econs; eauto. }
+        { econs; eauto. }
         { eapply mapping_map_lt_non_collapsable; eauto. }
         i. des.
         exists (ThreadEvent.write loc from to val freleasedw ord). esplits.
@@ -256,7 +258,9 @@ Section SIM.
       }
       { inv LOCAL2. exploit fence_step_map; try apply FENCE; eauto.
         { eapply ident_map_bot. }
-        { eapply FLOCAL. } i. des.
+        { eapply FLOCAL. }
+        { econs; eauto. }
+        i. des.
         exists (ThreadEvent.fence ordr ordw). esplits.
         { econs; eauto. }
         { econs 2; eauto. econs; eauto. econs 5; eauto. }
@@ -264,13 +268,16 @@ Section SIM.
       }
       { inv LOCAL2. exploit fence_step_map; eauto.
         { eapply ident_map_bot. }
-        { eapply FLOCAL. } i. des.
+        { eapply FLOCAL. }
+        { econs; eauto. }
+        i. des.
         exists (ThreadEvent.syscall e0). esplits.
         { econs; eauto. }
         { econs 2; eauto. econs; eauto. econs 6; eauto. }
         { econs; eauto; ss. }
       }
       { inv LOCAL2. exploit failure_step_map; eauto. i.
+        econs; eauto.
         exists (ThreadEvent.failure). esplits.
         { econs; eauto. }
         { econs 2; eauto. econs; eauto. econs 7; eauto. }
@@ -456,6 +463,7 @@ Section SIM.
       eapply ra_thread_tau_steps_sc_thread_tau_steps_or_race in STEPS. des.
       + inv FAILURE0; inv STEP. inv LOCAL0. inv LOCAL1.
         esplits; eauto. econs 2; eauto; ss. econs; eauto. econs; eauto.
+        econs; eauto.
       + exfalso. eapply RACE.
         eapply cap_race_current_race; eauto.
         exploit SCThread.rtc_tau_step_future; try apply STEPS0; eauto.

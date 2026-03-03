@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -85,7 +85,7 @@ Section MIDDLE.
       inv MEM1. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -95,7 +95,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -110,7 +110,7 @@ Section MIDDLE.
       inv MEM0; ss. inv MEM1; ss. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -121,7 +121,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -132,8 +132,8 @@ Section MIDDLE.
       }
       { eapply sim_memory_extra_inj; eauto; ss; eauto.  }
     }
-    { inv MEM0; ss; try by (exfalso; eapply NEXTRA; right; eauto).
-      inv MEM1; ss; try by (exfalso; eapply NEXTRA; right; eauto).
+    { inv MEM0; ss; try (exfalso; eapply NEXTRA; right; eauto).
+      inv MEM1; ss; try (exfalso; eapply NEXTRA; right; eauto).
       exploit ((sim_memory_wf MEM) loc from to).
       { right. auto. } i. des.
       eapply UNIQUE in EXTRA0. eapply UNIQUE in EXTRA1. subst. auto.

@@ -103,7 +103,7 @@ Lemma read_step_cur_future
   <<TVIEW: (TView.cur (Local.tview lc1)).(View.rlx) = (TView.cur (Local.tview lc2)).(View.rlx)>>.
 Proof.
   destruct lc1 as [tview1 promises1]. inv READ. ss.
-  esplits; eauto. condtac; ss; try by destruct ord.
+  esplits; eauto. condtac; ss; try sfby destruct ord.
   apply TimeMap.antisym.
   - etrans; [|apply TimeMap.join_l]. apply TimeMap.join_l.
   - apply TimeMap.join_spec; auto using TimeMap.bot_spec.
@@ -126,8 +126,8 @@ Lemma fence_step_future
   <<TVIEW: (TView.cur (Local.tview lc1)) = (TView.cur (Local.tview lc2))>>.
 Proof.
   destruct lc1 as [tview1 promises1]. inv FENCE. split; ss.
-  condtac; try by destruct ordw.
-  condtac; try by destruct ordr.
+  condtac; try sfby destruct ordw.
+  condtac; try sfby destruct ordr.
 Qed.
 
 Lemma write_step_consistent
@@ -151,7 +151,9 @@ Proof.
     { subst. inv WF1. rewrite BOT in *. ss. }
     clear f t v r H MIN.
     exploit progress_write_step_split; try exact GET; eauto.
-    { ss. unfold TimeMap.bot. apply Time.bot_spec. }
+    { econs 2. }
+    { ss. apply Time.bot_spec. }
+    { econs. }
     i. des.
     esplits; eauto. ii.
     assert (TS: loc0 = loc -> Time.le ts ts0).
@@ -173,15 +175,14 @@ Proof.
         apply Time.middle_spec. ss.
     - revert PROMISE.
       erewrite Memory.remove_o; eauto. condtac; ss.
-      erewrite Memory.split_o; eauto. repeat condtac; ss; try by des; ss.
-      guardH o. guardH o0. guardH o1. i.
-      apply TimeFacts.join_spec_lt; eauto.
-      destruct (TimeFacts.le_lt_dec ts0 Time.bot); ss.
-      inv l; inv H.
-      inv WF1. rewrite BOT in *. ss.
+      erewrite Memory.split_o; eauto. repeat condtac; ss; try des; ss.
+      all: i; rewrite TimeFacts.le_join_l;
+           [eapply CONS1; eauto | apply Time.bot_spec].
   }
   { exploit progress_write_step; eauto.
     { apply Time.incr_spec. }
+    { econs 2. }
+    { econs. }
     i. des.
     esplits; eauto. ii.
     inv x0. inv WRITE. inv PROMISE0. ss.

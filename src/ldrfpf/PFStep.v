@@ -1,4 +1,4 @@
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -198,10 +198,14 @@ Section LOCALPF.
         (<<SILENT: List.Forall (fun lce => ThreadEvent.get_machine_event (snd lce) = MachineEvent.silent) tr>>).
   Proof.
     ginduction STEPS; eauto; i.
-    { exists []. splits; eauto. }
+    { exists []. splits; eauto. econs; eauto. }
     i. inv H. hexploit pf_promises_step_event; eauto. intros PF.
     hexploit pf_promises_step; eauto. intros PROMISES0.
-    exploit IHSTEPS; eauto. i. des. esplits; eauto.
+    exploit IHSTEPS; eauto. i. des.
+    exists ((Thread.local x, e) :: tr). esplits.
+    - econs; eauto.
+    - econs; eauto.
+    - econs; eauto.
   Qed.
 
   Lemma pf_promises_trace_steps lang (th0 th1: Thread.t lang) tr
@@ -263,8 +267,7 @@ Section LOCALPF.
     :
       step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
   .
-  Hint Constructors step.
-
+  Hint Constructors step : core.
   Inductive machine_step: forall (e:MachineEvent.t) (tid:Ident.t) (c1 c2:Configuration.t), Prop :=
   | machine_step_intro
       e tid c1 c2
@@ -272,15 +275,13 @@ Section LOCALPF.
     :
       machine_step (ThreadEvent.get_machine_event e) tid c1 c2
   .
-  Hint Constructors machine_step.
-
+  Hint Constructors machine_step : core.
   Inductive all_step (c1 c2: Configuration.t): Prop :=
   | all_step_intro
       e tid
       (STEP: step e tid c1 c2)
   .
-  Hint Constructors all_step.
-
+  Hint Constructors all_step : core.
   Inductive opt_machine_step:
     forall (e: MachineEvent.t) (tid: Ident.t) (c1 c2: Configuration.t), Prop :=
   | opt_machine_step_none
@@ -291,8 +292,7 @@ Section LOCALPF.
       (STEP: machine_step e tid c1 c2):
       opt_machine_step e tid c1 c2
   .
-  Hint Constructors opt_machine_step.
-
+  Hint Constructors opt_machine_step : core.
   Definition tau_machine_step := union (machine_step MachineEvent.silent).
 
   Inductive steps:
@@ -308,8 +308,7 @@ Section LOCALPF.
     :
       steps (ehd :: etl) tid c1 c3
   .
-  Hint Constructors steps.
-
+  Hint Constructors steps : core.
   Lemma steps_rtc_all_step es tid c1 c2
         (STEPS: steps es tid c1 c2)
     :
@@ -435,8 +434,8 @@ Section LOCALPF.
     (<<MEM_FUTURE: Memory.future (Configuration.memory c1) (Configuration.memory c2)>>) /\
     (<<PF: PF.pf_configuration L c2>>).
   Proof.
-    inv STEP; eauto.
-    - splits; eauto. refl.
+    inv STEP.
+    - splits; eauto; refl.
     - eapply machine_step_future; eauto.
   Qed.
 
@@ -477,9 +476,9 @@ Section LOCALPF.
     (<<PF: PF.pf_configuration L c2>>).
   Proof.
     ginduction STEPS; eauto.
-    - i. splits; eauto. refl.
+    - i. splits; eauto; refl.
     - i. exploit tau_machine_step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. esplits; eauto. etrans; eauto.
+      exploit IHSTEPS; eauto. i. des. esplits; eauto; etrans; eauto.
   Qed.
 
   Lemma rtc_all_step_future
@@ -493,9 +492,9 @@ Section LOCALPF.
     (<<PF: PF.pf_configuration L c2>>).
 Proof.
     ginduction STEPS; eauto.
-    - i. splits; eauto. refl.
+    - i. splits; eauto; refl.
     - i. exploit all_step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. esplits; eauto. etrans; eauto.
+      exploit IHSTEPS; eauto. i. des. esplits; eauto; etrans; eauto.
   Qed.
 
   Lemma steps_future
@@ -509,9 +508,9 @@ Proof.
     (<<PF: PF.pf_configuration L c2>>).
   Proof.
     ginduction STEPS; eauto.
-    - i. splits; eauto. refl.
+    - i. splits; eauto; refl.
     - i. exploit step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. esplits; eauto. etrans; eauto.
+      exploit IHSTEPS; eauto. i. des. esplits; eauto; etrans; eauto.
   Qed.
 
   Inductive step_trace: forall (tr: Trace.t) (e:MachineEvent.t) (tid:Ident.t) (c1 c2:Configuration.t), Prop :=
@@ -649,7 +648,7 @@ Proof.
   Proof.
     inv STEP.
     { eapply step_trace_future; eauto. }
-    { splits; auto. refl. }
+    { splits; auto; refl. }
   Qed.
 
   Lemma steps_trace_future
@@ -749,8 +748,7 @@ Proof.
       (STEP: step_trace tr2 e tid c2 c3):
       steps_trace_rev c1 c3 (tr1 ++ tr2)
   .
-  Hint Constructors steps_trace_rev.
-
+  Hint Constructors steps_trace_rev : core.
   Lemma steps_trace_rev_1n
         c1 c2 c3 tr1 tr2 e tid
         (STEP: step_trace tr1 e tid c1 c2)
@@ -804,7 +802,7 @@ Proof.
       - apply Forall_app_inv in PF0. des. ss.
       - destruct (classic (e = ThreadEvent.failure)).
         + subst. inv STEP0; inv STEP. inv LOCAL. inv LOCAL0. ss.
-        + exploit CONSISTENT; eauto. i. inv x. des.
+        + exploit CONSISTENT; eauto. intro x. inv x. des.
           exploit steps_trace_future; eauto. i. des.
           inv WF2. inv WF0. exploit THREADS; eauto. i.
           exploit Trace.steps_future; try exact STEPS0; eauto. s. i. des.
@@ -817,7 +815,7 @@ Proof.
     exploit Trace.steps_inv; try exact STEPS0; eauto.
     { destruct (classic (e1 = ThreadEvent.failure)).
       - subst. inv STEP0; inv STEP. inv LOCAL. inv LOCAL0. ss.
-      - exploit CONSISTENT; ss. i. inv x0. des.
+      - exploit CONSISTENT; ss. intro CONS0. inv CONS0. des.
         exploit Trace.steps_future; eauto. s. i. des.
         exploit Thread.step_future; eauto. s. i. des.
         eapply step_promise_consistent; eauto.
@@ -1269,8 +1267,7 @@ Section LOCALPFRACE.
     :
       racy_read_step loc ts e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
   .
-  Hint Constructors racy_read_step.
-
+  Hint Constructors racy_read_step : core.
   Inductive racy_write_step:
     forall (loc: Loc.t) (ts: Time.t)
            (e:ThreadEvent.t) (tid:Ident.t) (c1 c2:Configuration.t), Prop :=

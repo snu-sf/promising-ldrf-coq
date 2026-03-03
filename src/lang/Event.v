@@ -64,8 +64,7 @@ Module Ordering.
   Next Obligation.
     ii. destruct x, y, z; auto.
   Qed.
-  Hint Resolve le_PreOrder_obligation_2.
-
+  Hint Resolve le_PreOrder_obligation_2 : core.
   Definition join (lhs rhs:t): t :=
     match lhs, rhs with
     | plain, _ => rhs

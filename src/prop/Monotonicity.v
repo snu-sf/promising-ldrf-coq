@@ -1,6 +1,6 @@
 From Stdlib Require Import Lia.
 From Stdlib Require Import Bool.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -233,5 +233,5 @@ Proof.
     unguard. des. destruct e1. ss. esplits.
     { eapply Trace.silent_steps_tau_steps; eauto.
       eapply List.Forall_impl; eauto. i. ss. des; auto. }
-    { econs 2. econs; eauto. }
+    { econs 2. econs; eauto. econs; eauto. }
 Qed.

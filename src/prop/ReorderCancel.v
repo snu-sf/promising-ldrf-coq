@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -49,7 +49,9 @@ Proof.
   hexploit MemoryFacts.promise_get1_diff; eauto.
   { ii. clarify. ss. inv PROMISE.
     eapply Memory.remove_get0 in MEM. des. clarify. }
-  i. des. esplits; eauto.
+  i. des. esplits.
+  - econs; eauto.
+  - econs; eauto.
 Qed.
 
 Lemma remove_non_synch_loc loc0 prom0 loc1 from to msg prom1
@@ -106,7 +108,10 @@ Proof.
     { eapply MEM0. }
     { eauto. } i. des.
     esplits.
-    + econs; eauto.
+    + econs.
+      * econs 4; eauto.
+      * econs.
+      * reflexivity.
     + econs; ss.
       * econs.
         { econs 1; eauto.
@@ -131,7 +136,10 @@ Proof.
       { eapply MEM0. }
       { eauto. } i. des.
       esplits.
-      + econs; eauto.
+      + econs.
+        * econs 4; eauto.
+        * econs.
+        * reflexivity.
       + econs; ss.
         * econs.
           { econs 2; eauto. }
@@ -147,7 +155,10 @@ Proof.
     { eapply MEM0. }
     { eauto. } i. des.
     esplits.
-    + econs; eauto.
+    + econs.
+      * econs 4; eauto.
+      * econs.
+      * reflexivity.
     + econs; ss.
       * econs.
         { econs 3; eauto. }
@@ -197,35 +208,70 @@ Proof.
   - inv STEP. ss. exploit reorder_promise_promise_cancel; eauto.
     i. des; clarify; eauto.
     left. esplits.
-    + econs 1. econs; eauto.
-    + econs 1. econs; eauto.
+    + econs 1. econs.
+      * exact STEP1.
+      * ss.
+    + econs 1. econs.
+      * exact STEP2.
+      * ss.
   - left. inv STEP. ss. inv LOCAL0; ss.
     + esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact LOCAL. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs. }
     + exploit reorder_read_cancel; eauto. i. des. esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact STEP1. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
     + exploit reorder_write_cancel; eauto. i. des. esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact STEP1. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
     + exploit reorder_write_cancel; eauto. i. des.
+      rename STEP1 into CANCEL_WRITE.
+      rename STEP2 into WRITE.
       exploit reorder_read_cancel; eauto. i. des.
+      rename STEP1 into CANCEL_READ.
+      rename STEP2 into READ.
       esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact CANCEL_READ. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
     + exploit reorder_fence_cancel; eauto. i. des. esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact STEP1. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
     + exploit reorder_fence_cancel; eauto. i. des. esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto; ss.
+      * econs 1. econs.
+        { exact STEP1. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs; eauto. }
     + esplits.
-      * econs 1. econs; eauto.
-      * econs 2. econs; eauto.
-        econs. econs. inv LOCAL1. inv LOCAL. inv PROMISE.
-        ii. ss. erewrite Memory.remove_o in PROMISE; eauto. des_ifs.
-        eapply CONSISTENT; eauto.
+      * econs 1. econs.
+        { exact LOCAL. }
+        { ss. }
+      * econs 2. econs.
+        { exact STATE. }
+        { econs. econs. inv LOCAL1. inv LOCAL. inv PROMISE.
+          ii. ss. erewrite Memory.remove_o in PROMISE; eauto. des_ifs.
+          eapply CONSISTENT; eauto. }
 Qed.
 
 Lemma reorder_step_cancels

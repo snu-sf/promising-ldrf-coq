@@ -1,5 +1,5 @@
 From Stdlib Require Import Lia.
-From Stdlib Require Import RelationClasses.$
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -403,7 +403,7 @@ Section Invariant.
       inv WF. inv WF0. exploit THREADS; eauto. i.
       exploit consistent_sem; try exact STEPS; eauto. s. i. des.
       econs; eauto. ss. ii. revert FIND.
-      rewrite IdentMap.gsspec. condtac; ss; [|by apply TH].
+      rewrite IdentMap.gsspec. condtac; ss; [|apply TH].
       i. subst. inv FIND. apply inj_pair2 in H1. subst. ss.
   Qed.
 
@@ -422,7 +422,7 @@ Section Invariant.
                   (@sigT _ (@Language.syntax ProgramEvent.t)) tid program) eqn:X; inv FIND.
       apply inj_pair2 in H1. subst. destruct s. ss.
       eapply ST_INIT; eauto.
-    - ii. cut (x0 = LocFun.init 0); [by i; subst|].
+    - ii. cut (x0 = LocFun.init 0); [i; subst|]. eauto.
       apply LocFun.ext. i. rewrite LocFun.init_spec.
       specialize (PR i). des. ss.
       unfold Memory.get, Memory.init in PR. unfold Cell.get, Cell.init in PR. ss.
