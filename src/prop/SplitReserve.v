@@ -6,13 +6,13 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import MemoryProps.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import prop.MemoryProps.
 
 Set Implicit Arguments.
 
@@ -28,8 +28,7 @@ Inductive split_reserve
     (RESERVE: exists val' released', msg = Message.concrete val' released'):
     split_reserve promises1 mem1 loc from to msg promises2 mem2 (Memory.op_kind_split ts3 Message.reserve)
 .
-Hint Constructors split_reserve.
-
+Hint Constructors split_reserve : core.
 Lemma split_reserve_write prom0 mem0 loc from to val released prom1 mem1 ts3 prom2
       (SEMI: split_reserve prom0 mem0 loc from to (Message.concrete val released) prom1 mem1 (Memory.op_kind_split ts3 Message.reserve))
       (REMOVE: Memory.remove prom1 loc from to (Message.concrete val released) prom2)
@@ -68,7 +67,7 @@ Proof.
   intros [prom_mid2 PROMFULFILL].
   assert (prom_mid2 = prom_mid0).
   { eapply MemoryFacts.add_remove_eq; eauto. } subst.
-  assert (WRTIE0: Memory.write prom_mid0 mem_mid0 loc from to val' released' prom_mid0 mem_mid1 Memory.op_kind_add).
+  assert (WRITE0: Memory.write prom_mid0 mem_mid0 loc from to val' released' prom_mid0 mem_mid1 Memory.op_kind_add).
   { econs; eauto. econs; eauto. i.
     erewrite Memory.remove_o in GET4; eauto. des_ifs. guardH o.
     exploit Memory.get_disjoint.
@@ -126,7 +125,10 @@ Proof.
     erewrite (@Memory.split_o mem1 mem0); eauto. des_ifs.
     ss. des; clarify.
   }
-  subst. esplits; eauto. econs; eauto. ss.
+  subst. esplits; eauto.
+  econs; eauto.
+  - econs.
+  - i. inv MSG.
 Qed.
 
 Lemma split_reserve_promise prom0 mem0 loc from to msg prom1 mem1 ts3
@@ -220,7 +222,11 @@ Proof.
     ss. des; clarify.
   }
   subst. esplits; eauto.
-  { econs; eauto. ss. }
+  {
+    econs; eauto.
+    - econs.
+    - i. inv MSG.
+  }
   { i. eapply memory_concrete_le_closed_msg; try apply H. ii.
     erewrite (@Memory.split_o mem1 mem0) in GET4; eauto.
     erewrite (@Memory.add_o mem_mid1 mem_mid0); eauto.

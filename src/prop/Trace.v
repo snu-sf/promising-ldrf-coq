@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,19 +8,19 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import PromiseConsistent.
-Require Import Progress.
-Require Import Behavior.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.PromiseConsistent.
+Require Import lang.Progress.
+Require Import lang.Behavior.
 
 Set Implicit Arguments.
 
@@ -43,8 +43,7 @@ Module Trace.
     :
       steps tr' th0 th2
   .
-  Hint Constructors steps.
-
+  Hint Constructors steps : core.
   Inductive steps_n1 lang: t -> (Thread.t lang) -> (Thread.t lang) -> Prop :=
   | steps_n1_refl
       th0
@@ -57,8 +56,7 @@ Module Trace.
     :
       steps_n1 (hds++[((Thread.local th1), tle)]) th0 th2
   .
-  Hint Constructors steps_n1.
-
+  Hint Constructors steps_n1 : core.
   Lemma steps_n1_one lang (th0 th1: Thread.t lang) e pf
         (STEP: Thread.step pf e th0 th1)
     :
@@ -177,6 +175,7 @@ Module Trace.
   Proof.
     ginduction STEPS.
     - i. splits; auto.
+      + refl.
       + refl.
       + refl.
     - i. exploit Thread.step_future; eauto. i. des.
@@ -379,8 +378,7 @@ Module ThreadTrace.
     :
       steps tr' th0 th2
   .
-  Hint Constructors steps.
-
+  Hint Constructors steps : core.
   Lemma steps_trans lang (th0 th1 th2: Thread.t lang) tr0 tr1
         (STEPS0: steps tr0 th0 th1)
         (STEPS1: steps tr1 th1 th2)
@@ -422,6 +420,7 @@ Module ThreadTrace.
     - i. splits; auto.
       + refl.
       + refl.
+      + refl.
     - i. exploit Thread.step_future; eauto. i. des.
       exploit IHSTEPS; eauto. i. des. splits; auto.
       + etrans; eauto.
@@ -454,9 +453,9 @@ Module ThreadTrace.
                        (Thread.local (fst the)) = (fst lce) /\
                        (snd the) = (snd lce)) ttr tr>>).
   Proof.
-    ginduction STEPS; eauto. i. subst. des. esplits.
-    { econs; eauto. }
-    { econs; eauto. }
+    ginduction STEPS; eauto.
+    all: i; subst; des; esplits.
+    all: econs; eauto.
   Qed.
 
 End ThreadTrace.

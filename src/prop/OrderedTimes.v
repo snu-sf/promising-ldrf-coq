@@ -1,4 +1,5 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import Arith.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -6,7 +7,7 @@ From sflib Require Import sflib.
 From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Loc.
-Require Import Time.
+Require Import lang.Time.
 
 
 
@@ -53,7 +54,7 @@ Lemma incr_time_seq_lt n0 n1
   :
     Time.lt (incr_time_seq n0) (incr_time_seq n1).
 Proof.
-  set (incr_time_seq_lt' n0 n1 LT). inv l; try by econs.
+  set (incr_time_seq_lt' n0 n1 LT). inv l; try (econs; eauto).
   destruct n0; ss.
 Qed.
 
@@ -62,7 +63,7 @@ Lemma incr_time_seq_diverge ts
     exists n, <<LT: Time.lt ts (incr_time_seq n)>>.
 Proof.
   set (incr_time_seq_diverge' ts). des.
-  exists n. inv LT; try by econs.
+  exists n. inv LT; try (econs; eauto).
   destruct n; ss.
 Qed.
 
@@ -148,12 +149,14 @@ Proof.
       { i. des; auto. }
       { instantiate (1:=ts1). splits; auto. } i. des.
       exists (Time.meet ts ts0). splits; auto.
-      { unfold Time.meet. des_ifs. }
-      { i. unfold Time.meet. des_ifs.
-        { exploit SUB; eauto. i. des; eauto. }
-        { exploit SUB; eauto. i. des; eauto.
+      { unfold Time.meet. destruct (Time.le_lt_dec ts ts0); ss. }
+      { i. unfold Time.meet. destruct (Time.le_lt_dec ts ts0) as [LE|LT]; ss.
+        - exploit SUB; eauto. i. des; eauto.
+          exploit LEAST0; eauto. i.
+          transitivity ts0; eauto.
+        - exploit SUB; eauto. i. des; eauto.
           exploit LEAST; eauto. i.
-          transitivity ts; eauto. left. auto. }
+          transitivity ts; eauto. left. auto.
       }
     }
     { exploit (WO0 sub); eauto.
@@ -167,12 +170,14 @@ Proof.
       { i. des; auto. }
       { instantiate (1:=ts0). splits; auto. } i. des.
       exists (Time.meet ts ts1). splits; auto.
-      { unfold Time.meet. des_ifs. }
-      { i. unfold Time.meet. des_ifs.
-        { exploit SUB; eauto. i. des; eauto. }
-        { exploit SUB; eauto. i. des; eauto.
+      { unfold Time.meet. destruct (Time.le_lt_dec ts ts1); ss. }
+      { i. unfold Time.meet. destruct (Time.le_lt_dec ts ts1) as [LE|LT]; ss.
+        - exploit SUB; eauto. i. des; eauto.
+          exploit LEAST0; eauto. i.
+          transitivity ts1; eauto.
+        - exploit SUB; eauto. i. des; eauto.
           exploit LEAST; eauto. i.
-          transitivity ts; eauto. left. auto. }
+          transitivity ts; eauto. left. auto.
       }
     }
     { exploit (WO1 sub); eauto.
@@ -243,7 +248,7 @@ Proof.
     exfalso. eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt.
     { eapply LB. eapply SAT. } eapply TimeFacts.lt_le_lt.
     { eapply LT. }
-    { eapply Lt.le_lt_or_eq in l. des.
+    { apply Nat.lt_eq_cases in l. des.
       { left. eapply MON; eauto. }
       { subst. refl. }
     }
@@ -265,7 +270,7 @@ Proof.
     { eapply LB. eapply SAT1. } eapply TimeFacts.lt_le_lt.
     { eapply l. } etrans.
     { left. eapply LT. }
-    { eapply Lt.le_lt_or_eq in l0. des.
+    { apply Nat.lt_eq_cases in l0. des.
       { left. eapply MON; eauto. }
       { subst. refl. }
     }
@@ -312,15 +317,15 @@ Proof.
     { destruct l.
       { exploit MAPLT.
         { eapply MAP0. }
-        { eapply MAP1. } i. des.
-        exfalso. eapply Time.lt_strorder. eapply x1; eauto.
+        { eapply MAP1. } intro HIFF.
+        exfalso. eapply Time.lt_strorder. apply (proj1 HIFF). eauto.
       }
       { inv H. auto. }
     }
     { exploit MAPLT.
       { eapply MAP1. }
-      { eapply MAP0. } i. des.
-      exfalso. eapply Time.lt_strorder. eapply x1; eauto.
+      { eapply MAP0. } intro HIFF.
+      exfalso. eapply Time.lt_strorder. apply (proj1 HIFF). eauto.
     }
   }
   { eauto. }

@@ -8,17 +8,17 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import FutureCertify.
+Require Import prop.FutureCertify.
 
 Set Implicit Arguments.
 
@@ -133,10 +133,10 @@ Module Deadlock.
       - eapply NOTIN; eauto. ii. des; ss. subst. ss. }
     { inv NODUP. ss. }
     i. des.
-    - left. esplits; try exact x1.
-      econs 2; eauto. econs; eauto.
-    - right. esplits; try exact x1.
-      econs 2; eauto. econs; eauto.
+    - left. esplits; try exact x2.
+      econs 2; [|eauto]. econs; eauto.
+    - right. esplits; try exact x2.
+      econs 2; [|eauto]. econs; eauto.
   Qed.
 
   Lemma deadlock_free

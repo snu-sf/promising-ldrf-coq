@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,12 +12,12 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
 
 Set Implicit Arguments.
 
@@ -33,23 +33,23 @@ Module ThreadEvent.
   | syscall (e:Event.t)
   | failure
   .
-  Hint Constructors t.
+  Hint Constructors t : core.
 
   Inductive kind :=
   | kind_promise
   | kind_syscall
   | kind_others
   .
-  Hint Constructors kind.
+  Hint Constructors kind : core.
 
   Definition kinds_all := fun k: kind => True.
-  Hint Unfold kinds_all.
+  Hint Unfold kinds_all : core.
   Definition kinds_promise := fun k: kind => k = kind_promise.
-  Hint Unfold kinds_promise.
+  Hint Unfold kinds_promise : core.
   Definition kinds_program := fun k: kind => k <> kind_promise.
-  Hint Unfold kinds_program.
+  Hint Unfold kinds_program : core.
   Definition kinds_tau := fun k: kind => k <> kind_syscall.
-  Hint Unfold kinds_tau.
+  Hint Unfold kinds_tau : core.
 
   Definition get_kind (e:t): kind :=
     match e with
@@ -158,8 +158,10 @@ Module ThreadEvent.
   Lemma is_normal_dec (e: ThreadEvent.t):
     { is_normal e } + { ~ is_normal e }.
   Proof.
-    unfold is_normal, is_reservation_event, is_cancel, is_reserve.
-    des_ifs; ss; (try by (left; ii; des; ss)); try by (right; ii; eauto).
+    unfold is_normal, is_reservation_event.
+    destruct e; ss; try (left; ii; ss; fail).
+    destruct msg; ss; try (left; ii; ss; fail).
+    right. ii. eauto.
   Defined.
 
   Lemma reservation_event_silent te
@@ -184,7 +186,7 @@ Module Local.
   | is_terminal_intro
       (PROMISES: (promises lc) = Memory.bot)
   .
-  Hint Constructors is_terminal.
+  Hint Constructors is_terminal : core.
 
   Inductive wf (lc:t) (mem:Memory.t): Prop :=
   | wf_intro
@@ -194,7 +196,7 @@ Module Local.
       (FINITE: Memory.finite (promises lc))
       (BOT: Memory.bot_none (promises lc))
   .
-  Hint Constructors wf.
+  Hint Constructors wf : core.
 
   Lemma cap_wf
         lc mem1 mem2
@@ -211,7 +213,7 @@ Module Local.
   | disjoint_intro
       (DISJOINT: Memory.disjoint (promises lc1) (promises lc2))
   .
-  Hint Constructors disjoint.
+  Hint Constructors disjoint : core.
 
   Global Program Instance disjoint_Symmetric: Symmetric disjoint.
   Next Obligation.
@@ -248,7 +250,7 @@ Module Local.
       (LC2: lc2 = mk (tview lc1) promises2):
       promise_step lc1 mem1 loc from to msg lc2 mem2 kind
   .
-  Hint Constructors promise_step.
+  Hint Constructors promise_step : core.
 
   Inductive read_step (lc1:t) (mem1:Memory.t) (loc:Loc.t) (to:Time.t) (val:Const.t) (released:option View.t) (ord:Ordering.t) (lc2:t): Prop :=
   | read_step_intro
@@ -260,7 +262,7 @@ Module Local.
       (LC2: lc2 = mk tview2 (promises lc1)):
       read_step lc1 mem1 loc to val released ord lc2
   .
-  Hint Constructors read_step.
+  Hint Constructors read_step : core.
 
   Inductive write_step (lc1:t) (sc1:TimeMap.t) (mem1:Memory.t)
                        (loc:Loc.t) (from to:Time.t)
@@ -276,7 +278,7 @@ Module Local.
       (SC2: sc2 = sc1):
       write_step lc1 sc1 mem1 loc from to val releasedm released ord lc2 sc2 mem2 kind
   .
-  Hint Constructors write_step.
+  Hint Constructors write_step : core.
 
   Inductive fence_step (lc1:t) (sc1:TimeMap.t) (ordr ordw:Ordering.t) (lc2:t) (sc2:TimeMap.t): Prop :=
   | fence_step_intro
@@ -288,13 +290,13 @@ Module Local.
       (PROMISES: ordw = Ordering.seqcst -> (Local.promises lc1) = Memory.bot):
       fence_step lc1 sc1 ordr ordw lc2 sc2
   .
-  Hint Constructors fence_step.
+  Hint Constructors fence_step : core.
 
   Inductive failure_step (lc1:t): Prop :=
   | failure_step_intro
       (CONSISTENT: promise_consistent lc1)
   .
-  Hint Constructors failure_step.
+  Hint Constructors failure_step : core.
 
   Inductive program_step:
     forall (e:ThreadEvent.t) (lc1:t) (sc1:TimeMap.t) (mem1:Memory.t) (lc2:t) (sc2:TimeMap.t) (mem2:Memory.t), Prop :=
@@ -335,7 +337,7 @@ Module Local.
       (LOCAL: Local.failure_step lc1):
       program_step ThreadEvent.failure lc1 sc1 mem1 lc1 sc1 mem1
   .
-  Hint Constructors program_step.
+  Hint Constructors program_step : core.
 
 
   (* step_future *)
@@ -366,7 +368,7 @@ Module Local.
       + inv PROMISES0. inv SPLIT. auto.
       + inv PROMISES0. inv LOWER. auto.
       + econs.
-    - by inv PROMISE.
+    - inv PROMISE; ss; econs.
   Qed.
 
   Lemma read_step_future
@@ -410,8 +412,10 @@ Module Local.
     exploit TViewFacts.write_future; eauto.
     { inv WRITE. eapply Memory.promise_op. eauto. }
     s. i. des.
-    exploit Memory.write_future; try apply WRITE; eauto. i. des.
-    exploit Memory.write_get2; try apply WRITE; eauto; try by viewtac. i. des.
+    exploit Memory.write_future; try apply WRITE; eauto.
+    { econs; eauto. }
+    i. des.
+    exploit Memory.write_get2; try apply WRITE; eauto; try sfby viewtac. i. des.
     splits; eauto.
     - apply TViewFacts.write_tview_incr. auto.
     - refl.
@@ -481,10 +485,10 @@ Module Local.
     - esplits; eauto; try refl.
     - exploit read_step_future; eauto. i. des.
       esplits; eauto; try refl.
-    - exploit write_step_future; eauto; try by econs. i. des.
+    - exploit write_step_future; eauto; try sfby econs. i. des.
       esplits; eauto; try refl.
     - exploit read_step_future; eauto. i. des.
-      exploit write_step_future; eauto; try by econs. i. des.
+      exploit write_step_future; eauto; try sfby econs. i. des.
       esplits; eauto. etrans; eauto.
     - exploit fence_step_future; eauto. i. des. esplits; eauto; try refl.
     - exploit fence_step_future; eauto. i. des. esplits; eauto; try refl.
@@ -498,7 +502,11 @@ Module Local.
     <<INHABITED2: Memory.inhabited mem2>>.
   Proof.
     inv STEP.
-    inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+    inv PROMISE.
+    - eauto using Memory.add_inhabited.
+    - eauto using Memory.split_inhabited.
+    - eauto using Memory.lower_inhabited.
+    - eapply Memory.cancel_inhabited; eauto. econs; eauto.
   Qed.
 
   Lemma program_step_inhabited
@@ -509,9 +517,17 @@ Module Local.
   Proof.
     inv STEP; eauto.
     - inv LOCAL. inv WRITE.
-      inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+      inv PROMISE.
+      + eauto using Memory.add_inhabited.
+      + eauto using Memory.split_inhabited.
+      + eauto using Memory.lower_inhabited.
+      + eapply Memory.cancel_inhabited; eauto. econs; eauto.
     - inv LOCAL2. inv WRITE.
-      inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+      inv PROMISE.
+      + eauto using Memory.add_inhabited.
+      + eauto using Memory.split_inhabited.
+      + eauto using Memory.lower_inhabited.
+      + eapply Memory.cancel_inhabited; eauto. econs; eauto.
   Qed.
 
 

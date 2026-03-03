@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,29 +12,29 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Pred.
-Require Import Trace.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import prop.Pred.
+Require Import prop.Trace.
 
-Require Import MemoryMerge.
-Require Import PromiseConsistent.
-Require Import PFConsistent.
-Require Import ReorderCancel.
-Require Import MemoryProps.
-Require Import OrderedTimes.
+Require Import prop.MemoryMerge.
+Require Import prop.PromiseConsistent.
+Require Import prop.PFConsistent.
+Require Import prop.ReorderCancel.
+Require Import prop.MemoryProps.
+Require Import prop.OrderedTimes.
 
-Require Import Mapping.
-Require Import CapFlex.
-Require Import GoodFuture.
-Require Import Cover.
-Require Import PFConsistentStrong.
+Require Import prop.Mapping.
+Require Import prop.CapFlex.
+Require Import prop.GoodFuture.
+Require Import prop.Cover.
+Require Import prop.PFConsistentStrong.
 
 Set Implicit Arguments.
 
@@ -233,5 +233,5 @@ Proof.
     unguard. des. destruct e1. ss. esplits.
     { eapply Trace.silent_steps_tau_steps; eauto.
       eapply List.Forall_impl; eauto. i. ss. des; auto. }
-    { econs 2. econs; eauto. }
+    { econs 2. econs; eauto. econs; eauto. }
 Qed.

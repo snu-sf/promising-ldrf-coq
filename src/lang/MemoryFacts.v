@@ -1,5 +1,5 @@
-Require Import Omega.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 
@@ -7,11 +7,11 @@ From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
 
 Set Implicit Arguments.
 
@@ -149,9 +149,9 @@ Module MemoryFacts.
     { ii. subst. eapply Time.lt_strorder. eauto. }
     eapply DISJOINT; try exact H0; eauto.
     - apply Interval.mem_ub. exploit VOLUME; try exact GET1; eauto. i. des; ss.
-      inv x. congr.
+      inv x0. congr.
     - econs; ss.
-      + exploit VOLUME; try exact GET1; eauto. i. des; ss. inv x. congr.
+      + exploit VOLUME; try exact GET1; eauto. i. des; ss. inv x0. congr.
       + left. ss.
   Qed.
 
@@ -165,7 +165,7 @@ Module MemoryFacts.
   Proof.
     destruct (Time.le_lt_dec t1 t2).
     - eapply get_same_from_aux; eauto.
-    - exploit get_same_from_aux; (try by left; eauto); eauto. i. des. ss.
+    - exploit get_same_from_aux; (try sfby (left; eauto)); eauto. i. des. ss.
   Qed.
 
   Lemma write_not_bot
@@ -208,10 +208,14 @@ Module MemoryFacts.
     exists promises2 mem2,
       Memory.promise promises1 mem1 loc from to (Message.concrete val None) promises2 mem2 (Memory.op_kind_lower (Message.concrete val released)).
   Proof.
-    exploit Memory.lower_exists; eauto; try by econs. i. des.
+    assert (MSG_WF: Message.wf (Message.concrete val None))
+      by (econs; econs).
+    assert (MSG_LE: Message.le (Message.concrete val None) (Message.concrete val released))
+      by (econs; econs).
+    exploit Memory.lower_exists; eauto. i. des.
     exploit LE; eauto. i.
-    exploit Memory.lower_exists; eauto; try by econs. i. des.
-    esplits. econs; eauto. econs. apply Time.bot_spec.
+    exploit Memory.lower_exists; eauto. i. des.
+    esplits; econs; eauto. econs. apply Time.bot_spec.
   Qed.
 
   Lemma released_time_lt
@@ -220,7 +224,7 @@ Module MemoryFacts.
         (GET: Memory.get loc to mem = Some (from, Message.concrete val (Some released))):
     Time.lt from to.
   Proof.
-    destruct (Cell.WF (mem loc)). exploit VOLUME; eauto. i. des; ss. inv x.
+    destruct (Cell.WF (mem loc)). exploit VOLUME; eauto. i. des; ss. inv x0.
     inv CLOSED. rewrite INHABITED in GET. inv GET.
   Qed.
 End MemoryFacts.

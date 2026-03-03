@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,19 +12,19 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Trace.
-Require Import Behavior.
-Require Import Single.
-Require Import Mapping.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Trace.
+Require Import lang.Behavior.
+Require Import prop.Single.
+Require Import prop.Mapping.
 
 Set Implicit Arguments.
 
@@ -50,8 +50,7 @@ Module SemiReachable.
           (TSTEPS: rtc (@Thread.all_step _) (Thread.mk _ st1 lc1 (Configuration.sc c1) (Configuration.memory c1)) th)
           (CONSISTENT: Local.promise_consistent (Thread.local th))
       .
-      Hint Constructors semi_reachable.
-
+      Hint Constructors semi_reachable : core.
       Inductive semi_reachable_state
                 (lang: language) (st: @Language.state _ lang): Prop :=
       | semi_reachable_stateintro
@@ -60,8 +59,7 @@ Module SemiReachable.
         :
           semi_reachable_state _ st
       .
-      Hint Constructors semi_reachable_state.
-
+      Hint Constructors semi_reachable_state : core.
       Inductive step lang: forall (pf: bool) (e: ThreadEvent.t) (th0 th1: Thread.t lang), Prop :=
       | step_intro
           pf e th0 th1
@@ -70,8 +68,7 @@ Module SemiReachable.
         :
           step pf e th0 th1
       .
-      Hint Constructors step.
-
+      Hint Constructors step : core.
       Inductive opt_step lang: forall (e:ThreadEvent.t) (e1 e2:Thread.t lang), Prop :=
       | step_none
           e:
@@ -81,15 +78,13 @@ Module SemiReachable.
           (STEP: step pf e e1 e2):
           opt_step e e1 e2
       .
-      Hint Constructors opt_step.
-
+      Hint Constructors opt_step : core.
       Inductive step_allpf lang (e:ThreadEvent.t) (e1 e2:Thread.t lang): Prop :=
       | step_nopf_intro
           pf
           (STEP: step pf e e1 e2)
       .
-      Hint Constructors step_allpf.
-
+      Hint Constructors step_allpf : core.
       Definition tau_step lang := tau (@step_allpf lang).
 
       Inductive reserve_step lang (e1 e2:Thread.t lang): Prop :=
@@ -97,15 +92,13 @@ Module SemiReachable.
           pf loc from to
           (STEP: step pf (ThreadEvent.promise loc from to Message.reserve Memory.op_kind_add) e1 e2)
       .
-      Hint Constructors reserve_step.
-
+      Hint Constructors reserve_step : core.
       Inductive cancel_step lang (e1 e2:Thread.t lang): Prop :=
       | cancel_step_intro
           pf loc from to
           (STEP: step pf (ThreadEvent.promise loc from to Message.reserve Memory.op_kind_cancel) e1 e2)
       .
-      Hint Constructors cancel_step.
-
+      Hint Constructors cancel_step : core.
       Lemma step_reachable lang pf e (th0 th1: Thread.t lang)
             (STEP: Thread.step pf e th0 th1)
             (CONSISTENT: Local.promise_consistent (Thread.local th1))
@@ -211,8 +204,7 @@ Module SemiReachable.
           (CONSISTENT: e <> ThreadEvent.failure -> consistent (Thread.mk _ st4 lc4 sc4 memory4)):
           configuration_step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
       .
-      Hint Constructors configuration_step.
-
+      Hint Constructors configuration_step : core.
       Lemma step_map_reachable lang pf e (th0 th1 fth0: Thread.t lang)
             (STEP: Thread.step pf e th0 th1)
             (THREAD: thread_map ident_map th0 fth0)
@@ -401,8 +393,7 @@ Module SemiReachable.
                             (TERMINAL: Language.is_terminal lang_tgt st_tgt),
               Language.is_terminal lang_src st_src)
       .
-      Hint Constructors sim_state_rel.
-
+      Hint Constructors sim_state_rel : core.
       Lemma eq_sim_state_rel tid lang
         :
           sim_state_rel tid lang lang eq.
@@ -422,8 +413,7 @@ Module SemiReachable.
         :
           sim_statelocal tid (existT _ lang_src st_src, lc) (existT _ lang_tgt st_tgt, lc)
       .
-      Hint Constructors sim_statelocal.
-
+      Hint Constructors sim_statelocal : core.
       Inductive sim_thread tid lang_src lang_tgt: forall (th_src: Thread.t lang_src) (th_tgt: Thread.t lang_tgt), Prop :=
       | sim_thread_intro
           st_src st_tgt lc sc mem
@@ -431,8 +421,7 @@ Module SemiReachable.
         :
           sim_thread tid (Thread.mk _ st_src lc sc mem) (Thread.mk _ st_tgt lc sc mem)
       .
-      Hint Constructors sim_thread.
-
+      Hint Constructors sim_thread : core.
       Inductive sim_configuration:
         forall (c_src c_tgt: Configuration.t), Prop :=
       | sim_configuration_intro
@@ -445,8 +434,7 @@ Module SemiReachable.
         :
           sim_configuration (Configuration.mk ths_src sc mem) (Configuration.mk ths_tgt sc mem)
       .
-      Hint Constructors sim_configuration.
-
+      Hint Constructors sim_configuration : core.
       Lemma sim_thread_step tid lang_src lang_tgt
             (th_src0: Thread.t lang_src) (th_tgt0 th_tgt1: Thread.t lang_tgt) pf e
             (STEP: step tid pf e th_tgt0 th_tgt1)
@@ -461,6 +449,7 @@ Module SemiReachable.
         inv STEP. specialize (REL tid lang_src lang_tgt). inv REL.
         exploit STEP; eauto. i. des.
         esplits; eauto.
+        econs 2; eauto. econs; eauto.
       Qed.
 
       Lemma sim_thread_opt_step tid lang_src lang_tgt
@@ -635,14 +624,14 @@ Module SemiReachable.
         - i. dup STEP. inv STEP0. exploit SConfiguration.step_future; eauto. i. des.
           eapply sim_configuration_step in STEP1; eauto. des. econs 2.
           + rewrite <- H0. econs; eauto.
-          + eapply IHBEH; eauto. etrans; eauto.
+          + eapply IHBEH; eauto. etrans; eauto. econs; eauto. econs; eauto.
         - i. dup STEP. inv STEP0. exploit SConfiguration.step_future; eauto. i. des.
           eapply sim_configuration_step in STEP1; eauto. des. econs 3.
           + rewrite <- H0. econs; eauto.
         - i. dup STEP. inv STEP0. exploit SConfiguration.step_future; eauto. i. des.
           eapply sim_configuration_step in STEP1; eauto. des. econs 4.
           + rewrite <- H0. econs; eauto.
-          + eapply IHBEH; eauto. etrans; eauto.
+          + eapply IHBEH; eauto. etrans; eauto. econs; eauto. econs; eauto.
       Qed.
     End SIMCONFIG.
   End REACHABLE.

@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,29 +12,29 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Pred.
-Require Import Trace.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import lang.Behavior.
 
-Require Import MemoryMerge.
-Require Import ReorderCancel.
-Require Import ReorderReserve.
-Require Import MemoryProps.
-Require Import Mapping.
-Require Import PFConsistent.
-Require Import PFConsistentStrong.
-Require Import FutureCertify.
+Require Import prop.MemoryMerge.
+Require Import prop.ReorderCancel.
+Require Import prop.ReorderReserve.
+Require Import prop.MemoryProps.
+Require Import prop.Mapping.
+Require Import prop.PFConsistent.
+Require Import prop.PFConsistentStrong.
+Require Import prop.FutureCertify.
 
-Require Import PreReserve.
+Require Import prop.PreReserve.
 
 Set Implicit Arguments.
 
@@ -205,7 +205,8 @@ Proof.
     }
   }
   destruct lc1. ss.
-  econs. econs 1; eauto. econs; eauto.
+  econs. econs 1. econs; eauto. ss.
+  econs; eauto. econs; eauto.
 Qed.
 
 Lemma reserve_steps_le_cancel_steps lang (th0 th1: Thread.t lang)
@@ -281,10 +282,11 @@ Proof.
       erewrite (@Memory.add_o promises0 promises2); eauto.
       erewrite (@Memory.remove_o promises2 (Local.promises lc1)); eauto. des_ifs.
       ss. des; subst. eapply Memory.remove_get0; eauto. }
-    econs; eauto. ss.
+    econs; eauto. ss. econs; eauto. ss.
   }
   destruct lc1. ss.
-  econs. econs 1; eauto. econs; eauto.
+  econs. econs 1. econs; eauto. ss.
+  econs; eauto. econs.
 Qed.
 
 Lemma reserve_or_cancel_cancellable lang (th0 th1: Thread.t lang)
@@ -414,12 +416,12 @@ Proof.
         i. ss. des. unfold ThreadEvent.is_cancel in *. des_ifs. }
       des. eapply Trace.silent_steps_tau_steps in STEPS5; cycle 1.
       { eapply List.Forall_impl; eauto. i. ss. des. auto. }
-      unfold Thread.steps_failure. esplits.
+      eexists _, _. esplits.
       { etrans.
         { eapply STEPS4. }
         { eapply STEPS5. }
       }
-      { eauto. }
+      { econs 2. econs; eauto. econs. eauto. }
     }
     { ii. right. exploit (CAP mem1).
       { eapply CAP0. }
@@ -435,12 +437,12 @@ Proof.
         i. ss. des. unfold ThreadEvent.is_cancel in *. des_ifs. }
       des. eapply Trace.silent_steps_tau_steps in STEPS5; cycle 1.
       { eapply List.Forall_impl; eauto. i. ss. des. auto. }
-      unfold Thread.steps_failure. esplits.
+      eexists _. esplits.
       { etrans.
         { eapply STEPS4. }
         { eapply STEPS5. }
       }
-      { eauto. }
+      { ss. }
     }
   }
 Qed.
@@ -469,6 +471,7 @@ Proof.
   { destruct e; ss. }
   { destruct e; ss. inv STEP; inv STEP0; ss. inv LOCAL0.
     esplits; eauto. left. unfold Thread.steps_failure. red. esplits; eauto.
+    econs 2. econs; eauto. econs. eauto.
   }
   des; clarify.
   assert (STEPS0: rtc (tau (@pred_step no_sc _)) th0 th1).

@@ -1,7 +1,7 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
-Require Import Program.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import Program.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -13,27 +13,27 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Behavior.
 
-Require Import Single.
-Require Import JoinedView.
+Require Import prop.Single.
+Require Import prop.JoinedView.
 
-Require Import LocalDRFPFView.
+Require Import ldrfpf.LocalDRFPFView.
 
-Require Import OrdStep.
-Require Import Stable.
-Require Import RAStep.
-Require Import PFtoRASimThread.
-Require Import PFtoRA.
+Require Import ldrfra.OrdStep.
+Require Import ldrfra.Stable.
+Require Import ldrfra.RAStep.
+Require Import ldrfra.PFtoRASimThread.
+Require Import ldrfra.PFtoRA.
 
 Set Implicit Arguments.
 

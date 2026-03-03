@@ -1,5 +1,5 @@
-Require Import RelationClasses.
-Require Import List.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import List.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -9,42 +9,42 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import PromiseConsistent.
-Require Import Pred.
-Require Import Trace.
-Require Import JoinedView.
-Require Import Single.
-Require Import Shorter.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.PromiseConsistent.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import prop.JoinedView.
+Require Import prop.Single.
+Require Import prop.Shorter.
 
-Require Import MemoryProps.
-Require Import OrderedTimes.
+Require Import prop.MemoryProps.
+Require Import prop.OrderedTimes.
 Require SimMemory.
 
-Require Import LocalPFThread.
-Require Import TimeTraced.
-Require Import PFConsistentStrong.
-Require Import Mapping.
-Require Import GoodFuture.
-Require Import CapMap.
-Require Import CapFlex.
-Require Import Pred.
+Require Import ldrfpf.LocalPFThread.
+Require Import ldrfpf.TimeTraced.
+Require Import prop.PFConsistentStrong.
+Require Import prop.Mapping.
+Require Import prop.GoodFuture.
+Require Import ldrfpf.CapMap.
+Require Import prop.CapFlex.
+Require Import prop.Pred.
 
-Require Import LocalPFSim.
-Require Import CapMapTime.
-Require Import LocalPFThreadTime.
+Require Import ldrfpf.LocalPFSim.
+Require Import ldrfpf.CapMapTime.
+Require Import ldrfpf.LocalPFThreadTime.
 
 Set Implicit Arguments.
 
@@ -75,8 +75,7 @@ Section RECOVER.
         (Thread.mk lang st lc_mid sc_src mem_mid)
         (Thread.mk lang st lc_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_thread.
-
+  Hint Constructors sim_thread : core.
   Inductive sim_thread_strong
             (views: Loc.t -> Time.t -> list View.t)
             (prom_self prom_others: Loc.t -> Time.t -> Prop)
@@ -97,8 +96,7 @@ Section RECOVER.
         (Thread.mk lang st lc_mid sc_src mem_mid)
         (Thread.mk lang st lc_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_thread_strong.
-
+  Hint Constructors sim_thread_strong : core.
   Lemma sim_thread_strong_sim_thread
     :
       sim_thread_strong <9= sim_thread.
@@ -234,11 +232,16 @@ Section RECOVER.
       { eapply LOCALSRC. }
       { eapply LOCALSRC. }
       { eapply LOCALSRC. }
-      i. des. exploit reserve_future_memory_steps; eauto. i. des. ss. esplits; eauto.
+      i. des. exploit reserve_future_memory_steps; eauto. i. des. ss.
+      esplits.
+      { econs; eauto. }
+      { eauto. }
       { econs; eauto. econs; eauto. }
       { i. ss. eapply List.Forall_impl; eauto.
         ii. ss. eapply semi_closed_view_future; eauto.
         eapply Memory.future_future_weak. eapply reserve_future_future; eauto. }
+      { eauto. }
+      { eauto. }
       { eapply reserving_trace_silent; eauto. }
     }
     i. subst. inv EVENTS. ss. des.
@@ -252,7 +255,7 @@ Section RECOVER.
       eapply unchangable_trace_steps_increase in UNCH; eauto. }
     { i. eapply EXCLUSIVEEXTRA in OTHER. des.
       eapply unchangable_trace_steps_increase in OTHER; eauto. }
-    i. des. esplits; try apply THREAD1; try by assumption.
+    i. des. esplits; try apply THREAD1; try assumption.
     { econs; eauto. inv EVENTJOIN; ss. }
     { eapply Trace.steps_trans; eauto. }
     { eapply Forall_app; eauto. }
@@ -425,13 +428,13 @@ Section RECOVER.
     }
     { ss. ii. exploit EXCLUSIVE; eauto. i. des. inv UNCH.
       set (CNT:=(sim_memory_strong_contents MEM) loc ts).
-      inv CNT; ss; try by (exfalso; eapply NPROM0; left; auto).
+      inv CNT; ss; try (exfalso; eapply NPROM0; left; auto).
       symmetry in H0. eapply CAPSRCSTRONG in H0. esplits. econs; eauto. }
-    { ss. ii. exploit EXCLUSIVEEXTRA; eauto. i. des. inv x.
+    { ss. ii. exploit EXCLUSIVEEXTRA; eauto. i. des. inv x0.
       set (CNT:=(sim_memory_strong_contents MEM) loc ts).
       exploit ((sim_memory_strong_wf MEM) loc from ts).
       { left. auto. } i. des.
-      inv CNT; ss; try by (exfalso; eapply NEXTRA; left; eauto).
+      inv CNT; ss; try (exfalso; eapply NEXTRA; left; eauto).
       eapply UNIQUE in EXTRA. subst.
       symmetry in H0. eapply CAPSRCSTRONG in H0. esplits. econs; eauto. }
     { ss. i. eapply List.Forall_impl; eauto. i. ss.
@@ -591,8 +594,7 @@ Section RECOVER.
         (Configuration.mk ths_mid sc_src mem_mid)
         (Configuration.mk ths_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_configuration.
-
+  Hint Constructors sim_configuration : core.
   Lemma non_time_time_sim_promise self extra prom_src prom_tgt
         (SIM: LocalPFThread.sim_promise L times self extra prom_src prom_tgt)
     :
@@ -616,7 +618,7 @@ Section RECOVER.
     { i. exploit BOT; eauto. i. des. split; auto. }
     { i. destruct (IdentMap.find tid ths_tgt) eqn:TIDTGT.
       { destruct p as [[lang st] lc]. exploit CONSISTENT; eauto. i.
-        eapply x in PROM. eauto. }
+        eapply x0 in PROM. eauto. }
       { specialize (THSPF tid). specialize (THSJOIN tid).
         unfold option_rel in *. des_ifs. eapply BOT in Heq1.
         des. exfalso. eapply PROM0; eauto. }
@@ -655,7 +657,7 @@ Section RECOVER.
     inv LOCAL.
     set (MEM := (sim_memory_contents MEMORY) loc to).
     set (PROM := (sim_promise_contents PROMS) loc to).
-    inv PROM; clarify; try by (exfalso; eapply NPROM; right; eauto).
+    inv PROM; clarify; try (exfalso; eapply NPROM; right; eauto).
     symmetry in H0. symmetry in H.
     dup H. eapply WFTGT in H1.
 
@@ -675,7 +677,7 @@ Section RECOVER.
     exploit Memory.remove_exists_le; try apply REMOVEPROM1; eauto. intros [mem_src1 REMOVEMEM1].
     hexploit PreReserve.memory_remove_le_preserve; try apply MLE0; eauto. intros MLE1.
     assert (PROMISE1: Local.promise_step (Local.mk tvw prom_src) mem_src loc to to0 Message.reserve (Local.mk tvw prom_src1) mem_src1 Memory.op_kind_cancel).
-    { econs; eauto. }
+    { econs; eauto. econs; eauto. econs; eauto. }
 
     exploit (@Memory.remove_exists prom_src1 loc from_src to Message.reserve).
     { eapply Memory.remove_get1 in H0; eauto. des; clarify.
@@ -684,7 +686,7 @@ Section RECOVER.
     exploit Memory.remove_exists_le; try apply REMOVEPROM2; eauto. intros [mem_src2 REMOVEMEM2].
     hexploit PreReserve.memory_remove_le_preserve; try apply MLE1; eauto. intros MLE2.
     assert (PROMISE2: Local.promise_step (Local.mk tvw prom_src1) mem_src1 loc from_src to Message.reserve (Local.mk tvw prom_src2) mem_src2 Memory.op_kind_cancel).
-    { econs; eauto. }
+    { econs; eauto. econs; eauto. econs; eauto. }
 
     exploit (@Memory.add_exists mem_src2 loc from_tgt to (Message.concrete val released)).
     { ii. inv LHS. inv RHS. ss.
@@ -761,8 +763,12 @@ Section RECOVER.
       2: { eapply MWFSRC. }
       eapply semi_closed_view_add; cycle 1; eauto.
       eapply concrete_promised_le_semi_closed_view in JOINED0; eauto. ii.
-      eapply concrete_promised_increase_promise; eauto.
-      eapply concrete_promised_increase_promise; eauto.
+      eapply concrete_promised_increase_promise;
+        [eapply Memory.promise_cancel; [eapply REMOVEPROM2|eapply REMOVEMEM2|ss]|].
+      eapply concrete_promised_increase_promise;
+        [eapply Memory.promise_cancel; [eapply REMOVEPROM1|eapply REMOVEMEM1|ss]|].
+      eauto.
+      econs; eauto.
     }
 
     destruct (classic (extra_self loc to0 to)) as [EXTRA|NEXTRA0].
@@ -786,7 +792,7 @@ Section RECOVER.
           + ss. des; clarify. exfalso. eapply NEXTRA; eauto.
           + ss. des; clarify.
             set (PROM:=(sim_promise_contents PROMS) loc to0).
-            inv PROM; clarify; try by (exfalso; eapply NEXTRA0; eauto).
+            inv PROM; clarify; try (exfalso; eapply NEXTRA0; eauto).
             econs; eauto. ii. des; ss.
           + ss. des; clarify. erewrite H. econs 2; eauto. ii. des; clarify.
           + ss. guardH o. guardH o0.
@@ -868,7 +874,7 @@ Section RECOVER.
           i. des; clarify.
         }
         set (PROM := (sim_promise_contents PROMS) loc t).
-        inv PROM; try by (eapply NEXTRA1; eauto).
+        inv PROM; try (eapply NEXTRA1; eauto).
         exploit (sim_memory_wf MEMORY).
         { right. eapply EXTRA. }
         i. des. exploit UNIQUE.
@@ -893,7 +899,7 @@ Section RECOVER.
       exploit Memory.add_exists_le; try apply ADDMEM4; eauto. intros [prom_src4 ADDPROM4].
 
       assert (PROMISE4: Local.promise_step (Local.mk tvw prom_src3) mem_src3 loc to to0 Message.reserve (Local.mk tvw prom_src4) mem_src4 Memory.op_kind_add).
-      { econs; eauto. econs; eauto. ss. }
+      { econs; eauto. econs; eauto. ss. econs; eauto. ss. econs. }
 
       exists (Local.mk tvw prom_src4), mem_src4, (fun l t => prom_self l t /\ (loc, to) <> (l, t)), extra_self.
       esplits; try eassumption.
@@ -1014,7 +1020,7 @@ Section RECOVER.
         [[[lang st] lc_src]|] eqn:TID.
     { inv SIM. specialize (THSPF tid). setoid_rewrite TID in THSPF. ss. des_ifs.
       inv THSPF. inv LOCAL. set (CNT:=(sim_promise_contents PROMS) loc ts).
-      inv CNT; try by (exfalso; eapply NEXTRA; eauto).
+      inv CNT; try (exfalso; eapply NEXTRA; eauto).
       exploit ((sim_memory_wf MEMPF) loc from ts); eauto. i. des.
       exploit (UNIQUE from0); eauto. i. subst. esplits; eauto. }
     { exfalso. inv SIM. eapply BOT in TID. des. eapply EXTRA; eauto. }
@@ -1041,7 +1047,7 @@ Section RECOVER.
       exfalso. inv DISJOINT0. exploit DISJOINT1; eauto. i. des.
       eapply memory_get_ts_strong in GET. des; subst; ss.
       eapply memory_get_ts_strong in  PROMISE. des; subst; ss.
-      eapply x; eauto.
+      eapply x0; eauto.
       { econs; [|refl]. auto. }
       { econs; ss. refl. }
     }
@@ -1067,7 +1073,7 @@ Section RECOVER.
       exfalso. inv DISJOINT0. exploit DISJOINT1; eauto. i. des.
       eapply memory_get_ts_strong in GET. des; subst; ss.
       eapply memory_get_ts_strong in  PROMISE. des; subst; ss.
-      eapply x; eauto.
+      eapply x0; eauto.
       { econs; [|refl]. auto. }
       { econs; ss. refl. }
     }
@@ -1102,7 +1108,7 @@ Section RECOVER.
     replace (all_promises (fun tid' => tid <> tid') prom \\2// prom tid) with
         (all_promises (fun _ => True) prom); cycle 1.
     { extensionality loc. extensionality ts.
-      apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+      apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
       { inv H. destruct (Ident.eq_dec tid tid0).
         { subst. right. auto. }
         { left. econs; eauto. }
@@ -1115,7 +1121,7 @@ Section RECOVER.
     replace (all_extra (fun tid' => tid <> tid') extra \\3// extra tid) with
         (all_extra (fun _ => True) extra); cycle 1.
     { extensionality loc. extensionality ts. extensionality from.
-      apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+      apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
       { inv H. destruct (Ident.eq_dec tid tid0).
         { subst. right. auto. }
         { left. econs; eauto. }
@@ -1235,7 +1241,7 @@ Section RECOVER.
       set (PROM:=(sim_promise_contents PROMS0) loc0 to). inv PROM; clarify.
       destruct st0 as [lang0 st0].
       inv WFMID. inv WF. ss. inv WF1. exploit DISJOINT; eauto. i.
-      inv H0. inv x. inv DISJOINT0. hexploit DISJOINT1; eauto. i. des.
+      inv H0. inv x0. inv DISJOINT0. hexploit DISJOINT1; eauto. i. des.
       eapply H0; eauto. econs; [|refl]. ss.
       symmetry in H7. eapply memory_get_ts_strong in H7. des; clarify.
       inv ITV. ss. inv FROM.
@@ -1263,14 +1269,14 @@ Section RECOVER.
           (replace proms1 with proms0); [replace extra1 with extra0|]; eauto
         end.
         + extensionality l. extensionality from. extensionality to.
-          apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+          apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
           { destruct H2.
             { inv H2. eapply all_extra_intro with (tid:=tid0); ss. des_ifs. }
             { eapply all_extra_intro with (tid:=tid); ss. des_ifs. }
           }
           { inv H2. unguard. des_ifs; auto. eauto. }
         + extensionality l. extensionality to.
-          apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+          apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
           { destruct H2.
             { inv H2. eapply all_promises_intro with (tid:=tid0); ss. des_ifs. }
             { eapply all_promises_intro with (tid:=tid); ss. des_ifs. }
@@ -1336,11 +1342,11 @@ Section RECOVER.
       length (filter f l) < length l.
   Proof.
     revert a IN SAT. induction l; i; ss. des.
-    - clarify. eapply Lt.le_lt_n_Sm.
+    - clarify. eapply PeanoNat.le_lt_n_Sm.
       eapply filter_length_le.
     - des_ifs.
-      + ss. eapply Lt.lt_n_S; eauto.
-      + eapply Lt.le_lt_n_Sm.
+      + ss. apply -> PeanoNat.Nat.succ_lt_mono. eauto.
+      + eapply PeanoNat.le_lt_n_Sm.
         eapply filter_length_le.
   Qed.
 
@@ -1381,11 +1387,17 @@ Section RECOVER.
     { exploit remember_first_promise; eauto. i. des.
       exists (fun tid' => if LocSet.Facts.eq_dec tid' tid
                           then fun l t => prom tid l t /\ (loc, ts) <> (l, t) else prom tid'), extra', c_src'.
-      esplits; eauto. i. eapply filter_In.
-      des_ifs; des; ss; clarify; eauto.
+      esplits.
+      { econs 2; eauto. }
+      { eauto. }
+      { i. eapply filter_In. des_ifs; des; ss; clarify; eauto. }
+      { eauto. }
     }
-    { exists prom, extra, c_src. esplits; eauto. i.
-      eapply filter_In. splits; auto. des_ifs. ss. des; clarify. }
+    { exists prom, extra, c_src. esplits.
+      { econs 1. }
+      { eauto. }
+      { i. eapply filter_In. splits; auto. des_ifs. ss. des; clarify. }
+      { eauto. } }
   Qed.
 
   Lemma concat_in A (ls: list (list A)):
@@ -1449,18 +1461,18 @@ Section RECOVER.
             (replace extra1 with extra0); eauto
           end.
           extensionality tid. extensionality loc. extensionality from. extensionality ts.
-          apply Coq.Logic.PropExtensionality.propositional_extensionality.
+          apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
           split; i; ss.
           inv SIM. exploit ((sim_memory_wf MEMPF)).
           { econs; eauto. }
           i. des. inv FORGET. ss.
         }
         extensionality tid. extensionality loc. extensionality ts.
-        apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i; ss.
+        apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i; ss.
         eapply H; eauto.
       }
       exploit (IHn pl'); eauto.
-      { eapply Lt.lt_n_Sm_le in LEN. eapply PeanoNat.Nat.lt_le_trans; eauto. }
+      { eapply PeanoNat.Nat.lt_le_trans; eauto. apply PeanoNat.Nat.lt_succ_r. auto. }
       { eapply Configuration.opt_step_future in STEP; eauto. des. auto. }
       i. des. exists c_src'0. splits; eauto.
       inv STEP; eauto. econs; eauto. econs; eauto.
@@ -1518,8 +1530,7 @@ Section RECOVER.
         (Configuration.mk ths_mid sc_src mem_mid)
         (Configuration.mk ths_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_configuration_strong.
-
+  Hint Constructors sim_configuration_strong : core.
   Lemma strengthen_one tid views tids
         c_src c_mid c_tgt
         (SIM: sim_configuration_strong tids views c_src c_mid c_tgt)
@@ -1533,12 +1544,12 @@ Section RECOVER.
   Proof.
     assert (BOT2: (bot2: Loc.t -> Time.t -> Prop) \\2// bot2 = bot2).
     { extensionality loc. extensionality ts.
-      apply Coq.Logic.PropExtensionality.propositional_extensionality.
+      apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
       unguard. split; i; des; ss.
     }
     assert (BOT3: (bot3: Loc.t -> Time.t -> Time.t -> Prop) \\3// bot3 = bot3).
     { extensionality loc. extensionality from. extensionality to.
-      apply Coq.Logic.PropExtensionality.propositional_extensionality.
+      apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
       unguard. split; i; des; ss.
     }
 

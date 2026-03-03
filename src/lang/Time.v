@@ -1,4 +1,4 @@
-Require Import Orders.
+From Stdlib Require Import Orders.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -20,13 +20,13 @@ Ltac timetac :=
     (try match goal with
          | [H: Some _ = None |- _] => inv H
          | [H: None = Some _ |- _] => inv H
-         | [H: ?x <> ?x |- _] => by contradict H
+         | [H: ?x <> ?x |- _] => (sfby contradict H)
          | [H: Time.lt ?x ?x |- _] =>
-           apply Time.lt_strorder in H; by inv H
+           apply Time.lt_strorder in H; sfby inv H
          | [H1: Time.lt ?a ?b, H2: Time.le ?b ?a |- _] =>
            exploit (@TimeFacts.lt_le_lt a b a); eauto;
            let H := fresh "H" in
-           intro H; apply Time.lt_strorder in H; by inv H
+           intro H; apply Time.lt_strorder in H; sfby inv H
 
          | [H: Some _ = Some _ |- _] => inv H
 

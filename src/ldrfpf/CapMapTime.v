@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,30 +8,30 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import Pred.
-Require Import Trace.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.Pred.
+Require Import prop.Trace.
 
-Require Import MemoryProps.
-Require Import Mapping.
-Require Import CapFlex.
-Require Import OrderedTimes.
+Require Import prop.MemoryProps.
+Require Import prop.Mapping.
+Require Import prop.CapFlex.
+Require Import prop.OrderedTimes.
 
-Require Import LocalPFThread.
-Require Import CapMap.
-Require Import LocalPFThreadTime.
+Require Import ldrfpf.LocalPFThread.
+Require Import ldrfpf.CapMap.
+Require Import ldrfpf.LocalPFThreadTime.
 
 Set Implicit Arguments.
 
@@ -85,7 +85,7 @@ Section MIDDLE.
       inv MEM1. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -95,7 +95,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA1; eauto).
+        inv MEM2; try (eapply NEXTRA1; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -110,7 +110,7 @@ Section MIDDLE.
       inv MEM0; ss. inv MEM1; ss. f_equal. f_equal. des; subst; auto.
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_strong_contents MEMSTRONG) loc from).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA0. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -121,7 +121,7 @@ Section MIDDLE.
       }
       { exploit (sim_memory_wf MEM); eauto. i. des.
         exfalso. set (MEM2:=(sim_memory_contents MEM) loc from_src).
-        inv MEM2; try by (eapply NEXTRA2; eauto).
+        inv MEM2; try (eapply NEXTRA2; eauto).
         eapply UNIQUE in EXTRA. subst.
         hexploit memory_get_from_inj.
         { symmetry. eapply H1. }
@@ -132,8 +132,8 @@ Section MIDDLE.
       }
       { eapply sim_memory_extra_inj; eauto; ss; eauto.  }
     }
-    { inv MEM0; ss; try by (exfalso; eapply NEXTRA; right; eauto).
-      inv MEM1; ss; try by (exfalso; eapply NEXTRA; right; eauto).
+    { inv MEM0; ss; try (exfalso; eapply NEXTRA; right; eauto).
+      inv MEM1; ss; try (exfalso; eapply NEXTRA; right; eauto).
       exploit ((sim_memory_wf MEM) loc from to).
       { right. auto. } i. des.
       eapply UNIQUE in EXTRA0. eapply UNIQUE in EXTRA1. subst. auto.

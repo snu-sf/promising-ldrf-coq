@@ -1,5 +1,5 @@
-Require Import Omega.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -11,19 +11,19 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import PromiseConsistent.
-Require Import ReorderPromises.
-Require Import FutureCertify.
+Require Import prop.PromiseConsistent.
+Require Import prop.ReorderPromises.
+Require Import prop.FutureCertify.
 
 Set Implicit Arguments.
 
@@ -403,7 +403,7 @@ Section Invariant.
       inv WF. inv WF0. exploit THREADS; eauto. i.
       exploit consistent_sem; try exact STEPS; eauto. s. i. des.
       econs; eauto. ss. ii. revert FIND.
-      rewrite IdentMap.gsspec. condtac; ss; [|by apply TH].
+      rewrite IdentMap.gsspec. condtac; ss; [|apply TH].
       i. subst. inv FIND. apply inj_pair2 in H1. subst. ss.
   Qed.
 
@@ -422,7 +422,7 @@ Section Invariant.
                   (@sigT _ (@Language.syntax ProgramEvent.t)) tid program) eqn:X; inv FIND.
       apply inj_pair2 in H1. subst. destruct s. ss.
       eapply ST_INIT; eauto.
-    - ii. cut (x0 = LocFun.init 0); [by i; subst|].
+    - ii. cut (x0 = LocFun.init 0); [i; subst|]. eauto.
       apply LocFun.ext. i. rewrite LocFun.init_spec.
       specialize (PR i). des. ss.
       unfold Memory.get, Memory.init in PR. unfold Cell.get, Cell.init in PR. ss.

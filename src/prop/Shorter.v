@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,22 +8,22 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import Single.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.Single.
 
-Require Import MemoryProps.
+Require Import prop.MemoryProps.
 
 Lemma lower_max_ts mem1 mem0 loc from to msg0 msg1
       (INHABITED: Memory.inhabited mem0)
@@ -165,14 +165,14 @@ Module Shorter2.
     inv SHORTER. split; ii.
     { specialize (H loc). specialize (CONCRETE loc Time.bot 0 None). des.
       exploit CONCRETE; eauto. i. des.
-      erewrite x. f_equal. f_equal. eapply TimeFacts.antisym.
-      { eapply memory_get_ts_le in x; eauto. }
+      erewrite x0. f_equal. f_equal. eapply TimeFacts.antisym.
+      { eapply memory_get_ts_le in x0; eauto. }
       { eapply Time.bot_spec. }
     }
     { specialize (H loc). specialize (CONCRETE loc Time.bot 0 None). des.
       exploit CONCRETE0; eauto. i. des.
-      erewrite x. f_equal. f_equal. eapply TimeFacts.antisym.
-      { eapply memory_get_ts_le in x; eauto. }
+      erewrite x0. f_equal. f_equal. eapply TimeFacts.antisym.
+      { eapply memory_get_ts_le in x0; eauto. }
       { eapply Time.bot_spec. }
     }
   Qed.
@@ -233,7 +233,7 @@ Module Shorter2.
           exploit CONCRETE0; eauto. i. des.
           exploit CLOSED; eauto. i. des. esplits; eauto.
           erewrite <- shorter_memory_closed_message; eauto.
-        * splits; eauto. econs.
+        * splits; eauto. econs. econs; eauto. econs; eauto.
       + erewrite <- shorter_memory_inhabited; eauto.
     - inv H. econs.
       + i. destruct msg as [val released|].
@@ -242,7 +242,7 @@ Module Shorter2.
           exploit CONCRETE; eauto. i. des.
           exploit CLOSED; eauto. i. des. esplits; eauto.
           erewrite shorter_memory_closed_message; eauto.
-        * splits; eauto. econs.
+        * splits; eauto. econs. econs; eauto. econs; eauto.
       + erewrite shorter_memory_inhabited; eauto.
   Qed.
 
@@ -414,7 +414,7 @@ Module Shorter2.
         (<<SHORTER: shorter_memory mem_src1 mem_tgt1>>).
   Proof.
     inv WRITE. exploit shorter_memory_promise; eauto.
-    i. des. esplits; eauto.
+    i. des. esplits; eauto. econs; eauto.
   Qed.
 
   Lemma shorter_memory_local_read_step lc0 mem_tgt loc to val released ordr lc1 mem_src
@@ -424,6 +424,7 @@ Module Shorter2.
       Local.read_step lc0 mem_src loc to val released ordr lc1.
   Proof.
     inv READ. eapply shorter_memory_get in GET; eauto. des. eauto.
+    econs; eauto.
   Qed.
 
   Lemma shorter_memory_local_write_step lc0 sc0 mem_tgt0 loc from to val releasedr releasedw ord lc1 sc1 mem_tgt1 kind mem_src0
@@ -436,6 +437,7 @@ Module Shorter2.
         (<<SHORTER: shorter_memory mem_src1 mem_tgt1>>).
   Proof.
     inv WRITE. exploit shorter_memory_write; eauto. i. des. esplits; eauto.
+    econs; eauto.
   Qed.
 
   Lemma shorter_memory_thread_step lang st0 st1 lc0 lc1 sc0 sc1 mem_tgt0 mem_tgt1 mem_src0 pf e
@@ -452,18 +454,19 @@ Module Shorter2.
       esplits; eauto. econs 1; eauto. econs; eauto. econs; eauto.
       erewrite shorter_memory_closed_message; eauto.
     - inv STEP0. inv LOCAL.
-      + esplits; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs.
       + exploit shorter_memory_local_read_step; eauto. i.
-        esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto.
+        econs; eauto.
       + exploit shorter_memory_local_write_step; eauto. i. des.
-        esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto. econs; eauto.
       + exploit shorter_memory_local_read_step; eauto. i.
         exploit shorter_memory_local_write_step; eauto.
         { inv LOCAL1. ss. } i. des.
-        esplits; eauto.
-      + esplits; eauto.
-      + esplits; eauto.
-      + esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
   Qed.
 
   Lemma shorter_memory_thread_steps lang st0 st1 lc0 lc1 sc0 sc1 mem_tgt0 mem_tgt1 mem_src0
@@ -585,7 +588,7 @@ Module Shorter.
           specialize (SHORTER loc to). rewrite MSG in *. des_ifs.
           des; clarify. eapply CLOSED in Heq. des. esplits; eauto.
           erewrite <- shorter_memory_closed_message; eauto.
-        * splits; eauto. econs.
+        * splits; eauto. econs. econs; eauto. econs; eauto.
       + erewrite <- shorter_memory_inhabited; eauto.
     - inv H. econs.
       + i. destruct msg as [val released|].
@@ -593,7 +596,7 @@ Module Shorter.
           specialize (SHORTER loc to). rewrite MSG in *. des_ifs.
           des; clarify. eapply CLOSED in Heq. des. esplits; eauto.
           erewrite shorter_memory_closed_message; eauto.
-        * splits; eauto. econs.
+        * splits; eauto. econs. econs; eauto. econs; eauto.
       + erewrite shorter_memory_inhabited; eauto.
   Qed.
 
@@ -797,6 +800,7 @@ Module Shorter.
   Proof.
     inv WRITE. exploit shorter_memory_promise; eauto.
     i. des. esplits; eauto.
+    econs; eauto.
   Qed.
 
   Lemma shorter_memory_local_read_step lc0 mem_tgt loc to val released ordr lc1 mem_src
@@ -806,6 +810,7 @@ Module Shorter.
       Local.read_step lc0 mem_src loc to val released ordr lc1.
   Proof.
     inv READ. eapply shorter_memory_get in GET; eauto. des. eauto.
+    econs; eauto.
   Qed.
 
   Lemma shorter_memory_local_write_step lc0 sc0 mem_tgt0 loc from to val releasedr releasedw ord lc1 sc1 mem_tgt1 kind mem_src0
@@ -818,6 +823,7 @@ Module Shorter.
         (<<SHORTER: shorter_memory mem_src1 mem_tgt1>>).
   Proof.
     inv WRITE. exploit shorter_memory_write; eauto. i. des. esplits; eauto.
+    econs; eauto.
   Qed.
 
   Lemma shorter_memory_thread_step lang st0 st1 lc0 lc1 sc0 sc1 mem_tgt0 mem_tgt1 mem_src0 pf e
@@ -834,18 +840,18 @@ Module Shorter.
       esplits; eauto. econs 1; eauto. econs; eauto. econs; eauto.
       erewrite shorter_memory_closed_message; eauto.
     - inv STEP0. inv LOCAL.
-      + esplits; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
       + exploit shorter_memory_local_read_step; eauto. i.
-        esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto. econs; eauto.
       + exploit shorter_memory_local_write_step; eauto. i. des.
-        esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto. econs; eauto.
       + exploit shorter_memory_local_read_step; eauto. i.
         exploit shorter_memory_local_write_step; eauto.
         { inv LOCAL1. ss. } i. des.
-        esplits; eauto.
-      + esplits; eauto.
-      + esplits; eauto.
-      + esplits; eauto.
+        esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
+      + esplits; eauto. econs 2. econs; eauto. econs; eauto.
   Qed.
 
   Lemma shorter_memory_thread_steps lang st0 st1 lc0 lc1 sc0 sc1 mem_tgt0 mem_tgt1 mem_src0
@@ -915,7 +921,7 @@ Module Shorter.
       eapply Shorter2.shorter_memory_thread_steps in STEPS; eauto.
       2: { etrans; eauto. eapply CAP. }
       des. inv FAILURE0; inv STEP. inv LOCAL.
-      esplits; eauto.
+      esplits; eauto. econs 2. econs; eauto. econs; eauto.
     }
     { right. destruct e2.
       eapply Shorter2.shorter_memory_thread_steps in STEPS; eauto.
@@ -942,12 +948,12 @@ Module Shorter.
         (<<SHORTER: shorter_configuration c_src1 c_tgt1>>).
   Proof.
     inv SHORTER. inv STEP; ss.
-    - exploit Thread.rtc_tau_step_future; eauto; try by (eapply WFTGT; eauto).
+    - exploit Thread.rtc_tau_step_future; eauto; try (eapply WFTGT; eauto).
       i. des. destruct e2. ss.
       exploit Thread.step_future; eauto. i. des. ss.
       exploit shorter_memory_thread_steps; eauto.
       { eapply WFSRC; eauto. } i. des.
-      exploit Thread.rtc_tau_step_future; eauto; try by (eapply WFSRC; eauto).
+      exploit Thread.rtc_tau_step_future; eauto; try (eapply WFSRC; eauto).
       i. des. ss.
       exploit shorter_memory_thread_step; eauto.
       { eapply WF1. } i. des.
@@ -955,12 +961,12 @@ Module Shorter.
       esplits.
       + econs 1; eauto.
       + econs; eauto.
-    - exploit Thread.rtc_tau_step_future; eauto; try by (eapply WFTGT; eauto).
+    - exploit Thread.rtc_tau_step_future; eauto; try (eapply WFTGT; eauto).
       i. des. destruct e2. ss.
       exploit Thread.step_future; eauto. i. des. ss.
       exploit shorter_memory_thread_steps; eauto.
       { eapply WFSRC; eauto. } i. des.
-      exploit Thread.rtc_tau_step_future; eauto; try by (eapply WFSRC; eauto).
+      exploit Thread.rtc_tau_step_future; eauto; try (eapply WFSRC; eauto).
       i. des. ss.
       exploit shorter_memory_thread_step; eauto.
       { eapply WF1. } i. des.

@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,20 +12,20 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import PromiseConsistent.
-Require Import Mapping.
+Require Import prop.PromiseConsistent.
+Require Import prop.Mapping.
 
-Require Import PFStep.
+Require Import ldrfpf.PFStep.
 
 Set Implicit Arguments.
 
@@ -53,8 +53,7 @@ Module SCLocal.
                          (GET: Memory.get loc to' mem1 = Some (from', Message.concrete val' released')),
             Time.le to' to)
     .
-    Hint Constructors read_step.
-
+    Hint Constructors read_step : core.
     Inductive write_step (lc1:Local.t) (sc1:TimeMap.t) (mem1:Memory.t)
               (loc:Loc.t) (from to:Time.t)
               (val:Const.t) (releasedm released:option View.t) (ord:Ordering.t)
@@ -68,8 +67,7 @@ Module SCLocal.
                          (GET: Memory.get loc to' mem1 = Some (from', Message.concrete val' released')),
             Time.lt to' to)
     .
-    Hint Constructors write_step.
-
+    Hint Constructors write_step : core.
     Inductive program_step:
       forall (e:ThreadEvent.t) (lc1:Local.t) (sc1:TimeMap.t) (mem1:Memory.t) (lc2:Local.t) (sc2:TimeMap.t) (mem2:Memory.t), Prop :=
     | step_silent
@@ -109,8 +107,7 @@ Module SCLocal.
         (LOCAL: Local.failure_step lc1):
         program_step ThreadEvent.failure lc1 sc1 mem1 lc1 sc1 mem1
     .
-    Hint Constructors program_step.
-
+    Hint Constructors program_step : core.
 
     (* step_future *)
 
@@ -152,11 +149,11 @@ Module SCLocal.
         exploit Local.read_step_future; eauto. i. des.
         esplits; eauto; try refl.
       - inv LOCAL.
-        exploit Local.write_step_future; eauto; try by econs. i. des.
+        exploit Local.write_step_future; eauto; try sfby econs. i. des.
         esplits; eauto; try refl.
       - inv LOCAL1. inv LOCAL2.
         exploit Local.read_step_future; eauto. i. des.
-        exploit Local.write_step_future; eauto; try by econs. i. des.
+        exploit Local.write_step_future; eauto; try sfby econs. i. des.
         esplits; eauto. etrans; eauto.
       - exploit Local.fence_step_future; eauto. i. des. esplits; eauto; try refl.
       - exploit Local.fence_step_future; eauto. i. des. esplits; eauto; try refl.
@@ -171,9 +168,11 @@ Module SCLocal.
     Proof.
       inv STEP; eauto.
       - inv LOCAL. inv STEP. inv WRITE.
-        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited.
+        eapply Memory.cancel_inhabited; eauto. econs; eauto.
       - inv LOCAL2. inv STEP. inv WRITE.
-        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited.
+        eapply Memory.cancel_inhabited; eauto. econs; eauto.
     Qed.
 
 
@@ -231,8 +230,7 @@ Module SCThread.
         (LOCAL: SCLocal.program_step L e lc1 sc1 mem1 lc2 sc2 mem2):
         program_step e (Thread.mk lang st1 lc1 sc1 mem1) (Thread.mk lang st2 lc2 sc2 mem2)
     .
-    Hint Constructors program_step.
-
+    Hint Constructors program_step : core.
     Inductive step: forall (pf:bool) (e:ThreadEvent.t) (e1 e2:Thread.t lang), Prop :=
     | step_promise
         pf e e1 e2
@@ -244,29 +242,24 @@ Module SCThread.
         (STEP: program_step e e1 e2):
         step true e e1 e2
     .
-    Hint Constructors step.
-
+    Hint Constructors step : core.
     Inductive step_allpf (e: ThreadEvent.t) (e1 e2: Thread.t lang): Prop :=
     | step_nopf_intro
         pf
         (STEP: step pf e e1 e2)
     .
-    Hint Constructors step_allpf.
-
+    Hint Constructors step_allpf : core.
     Lemma allpf pf: step pf <3= step_allpf.
     Proof.
       i. econs. eauto.
     Qed.
 
     Definition pf_tau_step := tau (step true).
-    Hint Unfold pf_tau_step.
-
+    Hint Unfold pf_tau_step : core.
     Definition tau_step := tau step_allpf.
-    Hint Unfold tau_step.
-
+    Hint Unfold tau_step : core.
     Definition all_step := union step_allpf.
-    Hint Unfold all_step.
-
+    Hint Unfold all_step : core.
     Inductive opt_step: forall (e: ThreadEvent.t) (e1 e2: Thread.t lang), Prop :=
     | step_none
         e:
@@ -276,14 +269,12 @@ Module SCThread.
         (STEP: step pf e e1 e2):
         opt_step e e1 e2
     .
-    Hint Constructors opt_step.
-
+    Hint Constructors opt_step : core.
     Definition steps_failure (e1: Thread.t lang): Prop :=
       exists e2 e3,
         <<STEPS: rtc tau_step e1 e2>> /\
         <<FAILURE: step true ThreadEvent.failure e2 e3>>.
-    Hint Unfold steps_failure.
-
+    Hint Unfold steps_failure : core.
     Definition consistent (e: Thread.t lang): Prop :=
       forall mem1 sc1
         (CAP: Memory.cap (Thread.memory e) mem1)
@@ -512,23 +503,20 @@ Module SCConfiguration.
                      SCThread.consistent L (Thread.mk _ st4 lc4 sc4 memory4)):
         step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
     .
-    Hint Constructors step.
-
+    Hint Constructors step : core.
     Inductive all_step (c1 c2: Configuration.t): Prop :=
     | all_step_intro
         e tid
         (STEP: step e tid c1 c2)
     .
-    Hint Constructors all_step.
-
+    Hint Constructors all_step : core.
     Inductive machine_step: forall (e: MachineEvent.t) (tid: Ident.t) (c1 c2: Configuration.t), Prop :=
     | machine_step_instro
         e tid c1 c2
         (STEP: step e tid c1 c2):
         machine_step (ThreadEvent.get_machine_event e) tid c1 c2
     .
-    Hint Constructors machine_step.
-
+    Hint Constructors machine_step : core.
     Lemma step_future
           e tid c1 c2
           (STEP: step e tid c1 c2)
@@ -580,7 +568,7 @@ Module SCConfiguration.
       ginduction STEPS; eauto.
       - i. esplits; eauto; try refl.
       - i. inv H. exploit step_future; eauto. i. des.
-        exploit IHSTEPS; eauto. i. des. esplits; eauto. etrans; eauto.
+        exploit IHSTEPS; eauto. i. des. esplits; eauto; etrans; eauto.
     Qed.
   End SCConfiguration.
 End SCConfiguration.

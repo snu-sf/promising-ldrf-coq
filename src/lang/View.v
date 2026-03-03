@@ -1,6 +1,7 @@
-Require Import Omega.
-Require Import RelationClasses.
-Require Import Coq.Lists.ListDec Decidable.
+From Stdlib Require Import Lia.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import Lists.ListDec.
+From Stdlib Require Import Decidable.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -11,7 +12,7 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 
-Require Import Time.
+Require Import lang.Time.
 
 Set Implicit Arguments.
 
@@ -50,8 +51,7 @@ Module TimeMap <: JoinableType.
   Global Program Instance le_PreOrder: PreOrder le.
   Next Obligation. ii. refl. Qed.
   Next Obligation. ii. etrans; eauto. Qed.
-  Hint Resolve le_PreOrder_obligation_2.
-
+  Hint Resolve le_PreOrder_obligation_2 : core.
   Definition bot: t := fun _ => Time.bot.
 
   Lemma bot_spec (tm:t): le bot tm.
@@ -169,8 +169,7 @@ Module View <: JoinableType.
   | wf_intro
       (PLN_RLX: TimeMap.le (pln view) (rlx view))
   .
-  Hint Constructors wf.
-
+  Hint Constructors wf : core.
   Inductive opt_wf: forall (view:option View.t), Prop :=
   | opt_wf_some
       view
@@ -179,8 +178,7 @@ Module View <: JoinableType.
   | opt_wf_none:
       opt_wf None
   .
-  Hint Constructors opt_wf.
-
+  Hint Constructors opt_wf : core.
   Definition eq := @eq t.
 
   Inductive le_ (lhs rhs:t): Prop :=
@@ -197,8 +195,7 @@ Module View <: JoinableType.
   Next Obligation.
     ii. inv H. inv H0. econs; etrans; eauto.
   Qed.
-  Hint Resolve le_PreOrder_obligation_2.
-
+  Hint Resolve le_PreOrder_obligation_2 : core.
   Inductive opt_le: forall (lhs rhs:option t), Prop :=
   | opt_le_none
       rhs:
@@ -208,8 +205,7 @@ Module View <: JoinableType.
       (LE: le lhs rhs):
       opt_le (Some lhs) (Some rhs)
   .
-  Hint Constructors opt_le.
-
+  Hint Constructors opt_le : core.
   Global Program Instance opt_le_PreOrder: PreOrder opt_le.
   Next Obligation.
     ii. destruct x; econs. refl.
@@ -217,8 +213,7 @@ Module View <: JoinableType.
   Next Obligation.
     ii. inv H; inv H0; econs. etrans; eauto.
   Qed.
-  Hint Resolve opt_le_PreOrder_obligation_2.
-
+  Hint Resolve opt_le_PreOrder_obligation_2 : core.
   Lemma ext l r
         (PLN: (pln l) = (pln r))
         (RLX: (rlx l) = (rlx r))

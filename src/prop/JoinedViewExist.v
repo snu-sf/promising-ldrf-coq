@@ -1,6 +1,7 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import PeanoNat.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,20 +13,20 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Single.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Single.
 
-Require Import SimMemory.
-Require Import MemoryProps.
-Require Import JoinedView.
+Require Import opt.SimMemory.
+Require Import prop.MemoryProps.
+Require Import prop.JoinedView.
 
 Set Implicit Arguments.
 
@@ -56,8 +57,7 @@ Inductive message_from_to (mem: Memory.t) (loc: Loc.t):
   :
     message_from_to mem loc from to
 .
-Hint Constructors message_from_to.
-
+Hint Constructors message_from_to : core.
 Lemma message_from_to_ts mem (CLOSED: Memory.closed mem) loc:
   message_from_to mem loc <2= Time.lt.
 Proof.
@@ -85,7 +85,7 @@ Proof.
   { induction n.
     - i. destruct l; ss.
     - i. hexploit (list_match_rev l). i. des; clarify.
-      erewrite List.app_length in LEN. ss.
+      erewrite List.length_app in LEN. ss.
       rewrite Nat.add_comm in LEN. ss. clarify.
       eapply times_sorted_split in SORTED. des. ss.
       econs. i. eapply NNPP.
@@ -277,7 +277,7 @@ Proof.
       destruct st0. eapply WF in n; eauto.
       inv n. inv DISJOINT. exploit DISJOINT0; eauto. i. des; ss.
       eapply memory_get_ts_strong in GET. eapply memory_get_ts_strong in GET1. des; clarify.
-      eapply x0; econs; eauto; ss; try refl.
+      eapply x1; econs; eauto; ss; try refl.
     + exfalso. eapply FSPEC; eauto.
   - eapply make_views_joined_memory.
     i. specialize (FSPEC loc ts). rewrite EQ in *. des. eauto.

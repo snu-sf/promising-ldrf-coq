@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,23 +12,23 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Pred.
-Require Import Trace.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import prop.Pred.
+Require Import prop.Trace.
 
-Require Import MemoryMerge.
-Require Import ReorderCancel.
-Require Import MemoryProps.
-Require Import OrderedTimes.
-Require Import Cover.
-Require Import Mapping.
+Require Import prop.MemoryMerge.
+Require Import prop.ReorderCancel.
+Require Import prop.MemoryProps.
+Require Import prop.OrderedTimes.
+Require Import prop.Cover.
+Require Import prop.Mapping.
 
 Set Implicit Arguments.
 
@@ -102,7 +102,7 @@ Section UNATTACHABLE.
   Proof.
     extensionality loc0. extensionality ts0.
     exploit Memory.lower_get0; eauto. i. des.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
     { inv H. erewrite Memory.lower_o in MSG; eauto. des_ifs.
       { ss. des; clarify. econs; eauto. }
       { econs; eauto. }
@@ -118,7 +118,7 @@ Section UNATTACHABLE.
     extensionality loc0. extensionality ts0.
     exploit split_succeed_wf; eauto. i. des.
     exploit Memory.split_get0; eauto. i. des.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
     { inv H. erewrite Memory.split_o in MSG; eauto. des_ifs.
       { ss. des; clarify. econs; eauto. }
       { ss. des; clarify. econs; eauto. etrans; eauto. left. auto. }
@@ -145,7 +145,7 @@ Section UNATTACHABLE.
     extensionality loc0. extensionality ts0.
     exploit add_succeed_wf; eauto. i.  des.
     exploit Memory.add_get0; eauto. i. des.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality. split; i.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality. split; i.
     { inv H. erewrite Memory.add_o in MSG; eauto. des_ifs.
       { ss. des; clarify. right. splits; auto. }
       { left. econs; eauto. }
@@ -336,24 +336,73 @@ Section LIFT.
       { econs; eauto. eapply memory_concrete_le_closed_msg; eauto. }
       { ss. destruct kind; ss. }
     }
-    { inv STEP0. inv LOCAL.
-      { esplits; eauto. }
-      { inv LOCAL1. eapply SOUND in GET. esplits; eauto. }
-      { inv LOCAL1. inv WRITE. exploit step_lifting_promise; eauto.
+    { inv STEP0. inv LOCAL; ss.
+      - esplits.
+        + econs 2. econs.
+          * exact STATE.
+          * econs.
+        + exact SOUND.
+        + i. eapply SPACES; eauto.
+        + i. eapply LEFTS; eauto.
+      - inv LOCAL1. eapply SOUND in GET.
+        esplits.
+        + econs 2. econs.
+          * exact STATE.
+          * econs. econs; eauto.
+        + exact SOUND.
+        + i. eapply SPACES; eauto.
+        + i. eapply LEFTS; eauto.
+      - inv LOCAL1. inv WRITE. exploit step_lifting_promise; eauto.
         { eapply LOCAL0. }
         { transitivity mem0; eauto. eapply LOCAL0. }
         { destruct kind; ss. inv PROMISE; ss. }
-        i. des. esplits; eauto. econs 2; eauto.
-      }
-      { inv LOCAL1. eapply SOUND in GET. inv LOCAL2. inv WRITE.
+        i. des. esplits; eauto.
+        econs 2. econs.
+        { exact STATE. }
+        { econs. econs.
+          - reflexivity.
+          - exact WRITABLE.
+          - econs; eauto.
+          - exact RELEASE.
+          - reflexivity.
+          - reflexivity. }
+      - inv LOCAL1. eapply SOUND in GET. inv LOCAL2. inv WRITE.
         exploit step_lifting_promise; eauto.
         { eapply LOCAL0. }
         { transitivity mem0; eauto. eapply LOCAL0. }
         { destruct kind; ss. inv PROMISE; ss. }
-        i. des. esplits; eauto. econs 2; eauto. econs; eauto. }
-      { esplits; eauto. }
-      { esplits; eauto. }
-      { esplits; eauto. }
+        i. des. esplits; eauto.
+        econs 2. econs; eauto.
+        econs.
+        { econs; eauto. }
+        { econs.
+          - reflexivity.
+          - exact WRITABLE.
+          - econs; eauto.
+          - exact RELEASE.
+          - reflexivity.
+          - reflexivity. }
+      - esplits.
+        + econs 2. econs.
+          * exact STATE.
+          * econs; eauto.
+        + exact SOUND.
+        + i. eapply SPACES; eauto.
+        + i. eapply LEFTS; eauto.
+      - esplits.
+        + econs 2. econs.
+          * exact STATE.
+          * econs; eauto.
+        + exact SOUND.
+        + i. eapply SPACES; eauto.
+        + i. eapply LEFTS; eauto.
+      - esplits.
+        + econs 2. econs.
+          * exact STATE.
+          * econs; eauto.
+        + exact SOUND.
+        + i. eapply SPACES; eauto.
+        + i. eapply LEFTS; eauto.
     }
   Qed.
 
@@ -384,12 +433,15 @@ Section LIFT.
   Proof.
     remember (Thread.mk lang st0 lc0 sc0 mem0).
     remember (Thread.mk lang st1 lc1 sc1 mem1). ginduction STEPS.
-    { i. clarify. esplits; eauto. }
-    { i. clarify. inv EVENTS. ss. des.
-      exploit Thread.step_future; eauto. i. des.
-      destruct th1. ss. exploit step_lifting; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. exists cap2. splits; auto. econs; eauto.
-    }
+  - i. clarify. exists cap0. splits.
+    + econs.
+    + exact SOUND.
+    + i. eapply SPACES; eauto.
+    + i. eapply LEFTS; eauto.
+  - i. clarify. inv EVENTS. ss. des.
+    exploit Thread.step_future; eauto. i. des.
+    destruct th1. ss. exploit step_lifting; eauto. i. des.
+    exploit IHSTEPS; eauto. i. des. exists cap2. splits; auto. econs; eauto.
   Qed.
 
 End LIFT.
@@ -514,7 +566,7 @@ Proof.
     { left. splits; auto. }
     { right. esplits; eauto. }
   }
-  { inv STEP0. inv LOCAL; try by (splits; eauto); ss.
+  { inv STEP0. inv LOCAL; try (splits; eauto); ss.
     { ss. inv LOCAL0. inv WRITE.
       exploit promise_needed_spaces; eauto.
       { destruct kind; ss. inv PROMISE; ss. }
@@ -598,8 +650,7 @@ Inductive disjoint_intervals
   :
     disjoint_intervals ((loc, (from, to)) :: tl)
 .
-Hint Constructors disjoint_intervals.
-
+Hint Constructors disjoint_intervals : core.
 
 
 
@@ -667,9 +718,12 @@ Lemma reserve_empty_intervals times lang (th: Thread.t lang) l
       (<<ADDEDPROM: reservations_added l (Local.promises (Thread.local th)) prom'>>) /\
       (<<ADDEDMEM: reservations_added l (Thread.memory th) mem'>>)
 .
-Proof.
+  Proof.
   ginduction l; i.
-  { destruct th. destruct local. ss. exists []. esplits; eauto.
+  { destruct th. destruct local. ss.
+    exists [], promises, memory. splits.
+    { econs. }
+    { econs. }
     { econs. }
     { econs. }
   }
@@ -684,7 +738,17 @@ Proof.
     exploit (@Memory.add_exists_le (Local.promises (Thread.local th)) (Thread.memory th)); eauto.
     intros [prom PROM].
     assert (STEP: Thread.step false (ThreadEvent.promise loc from to Message.reserve Memory.op_kind_add) th (Thread.mk _ (Thread.state th) (Local.mk (Local.tview (Thread.local th)) prom) (Thread.sc th) mem)).
-    { destruct th. ss. econs. econs; ss. econs; ss. econs; ss. }
+    { destruct th. ss.
+      econs 1. econs.
+      - econs.
+        + econs 1.
+          * exact PROM.
+          * exact MEM.
+          * econs.
+          * i. inv MSG.
+        + econs.
+        + ss.
+      - ss. }
     exploit (@IHl times lang (Thread.mk _ (Thread.state th) (Local.mk (Local.tview (Thread.local th)) prom) (Thread.sc th) mem)); eauto; ss.
     { i. erewrite add_covered; eauto. ii. des; subst.
       { eapply NITV; eauto. }
@@ -759,13 +823,23 @@ Lemma cancel_reservations_added times l prom lang lc
 .
 Proof.
   ginduction l; i.
-  { exists []. splits; ss. i. destruct lc. ss. inv ADDEDPROM. esplits; eauto. econs. }
+  { exists []. splits.
+    { econs. }
+    { i. destruct lc. ss. inv ADDEDPROM. subst.
+      exists mem. split.
+      - constructor.
+      - constructor. } }
   { inv TIMES. inv ADDEDPROM.
     exploit IHl; eauto. i. des.
     eexists (tr++[(Local.mk (Local.tview lc) mem1, ThreadEvent.promise loc from to Message.reserve Memory.op_kind_cancel)]).
     splits.
     { eapply Forall_app; eauto. econs; ss. }
-    i. exploit (x0 st sc mem); eauto. i. des.
+    i.
+    match goal with
+    | H: forall st sc mem, _ -> exists mem', _ |- _ =>
+        exploit (H st sc mem); eauto
+    end.
+    i. des.
     exploit (@Memory.remove_exists mem1 loc from to Message.reserve); eauto.
     { eapply Memory.add_get0; eauto. } i. des.
     exploit (@Memory.remove_exists_le mem1 mem'); eauto.
@@ -775,7 +849,15 @@ Proof.
     esplits.
     { eapply Trace.steps_trans.
       { eapply STEPS. }
-      { econs; eauto. econs 1; eauto. econs; eauto. }
+      { econs 2.
+        - econs 1. econs.
+          + econs.
+            * econs 4; eauto.
+            * econs.
+            * reflexivity.
+          + ss.
+        - econs.
+        - reflexivity. }
     }
     { eapply reservations_added_cancel; eauto. }
   }
@@ -789,19 +871,26 @@ Lemma step_finte_write_to (e: ThreadEvent.t)
       (<<EVENT: write_not_to (fun loc ts => ~ List.In (loc, ts) l) e>>) /\
       (<<TIMES: List.Forall (fun locts => times (fst locts) (snd locts)) l>>).
 Proof.
-  destruct e; try by (exists []; esplits; eauto); ss.
-  { exists [(loc, to)]. esplits; ss.
-    { des_ifs. ii. eapply H. auto. }
-    { econs; ss. des. auto. }
-  }
-  { exists [(loc, to)]. esplits; ss.
-    { ii. eapply H. auto. }
-    { econs; ss. des. auto. }
-  }
-  { exists [(loc, tsw)]. esplits; ss.
-    { ii. eapply H. auto. }
-    { econs; ss. des. auto. }
-  }
+  destruct e; ss; try (exists []; split; [exact I|constructor]).
+  - destruct EVENT as [_ TO].
+    exists [(loc, to)]. split.
+    + ss. destruct (Memory.op_kind_is_cancel kind); ss.
+      intro NOTIN. apply NOTIN. left. auto.
+    + constructor.
+      * ss.
+      * constructor.
+  - destruct EVENT as [_ TO].
+    exists [(loc, to)]. split.
+    + ss. intro NOTIN. apply NOTIN. left. auto.
+    + constructor.
+      * ss.
+      * constructor.
+  - destruct EVENT as [_ TO].
+    exists [(loc, tsw)]. split.
+    + ss. intro NOTIN. apply NOTIN. left. auto.
+    + constructor.
+      * ss.
+      * constructor.
 Qed.
 
 Lemma write_not_to_mon P0 P1
@@ -917,10 +1006,14 @@ Lemma reserve_write_tos times lang (th: Thread.t lang) tos
 .
 Proof.
   ginduction tos; i; ss.
-  { exists [], []. destruct th. destruct local. ss. esplits; eauto; ss.
+  { destruct th. destruct local. ss.
+    exists [], [], promises, memory. splits.
     { econs. }
     { econs. }
-  }
+    { econs. }
+    { econs. }
+    { i. inv IN. }
+    { econs. } }
   { inv TIMES. exploit IHtos; eauto. i. des.
     exploit reserve_write_to.
     { eauto. }
@@ -932,13 +1025,21 @@ Proof.
     { exploit (@Memory.add_exists_le prom' mem'); eauto.
       { eapply trace_steps_promises_le in STEPS; eauto. }
       i. des.
-      assert (PROM: Memory.promise prom' mem' (fst a) (snd a) from Message.reserve promises2 mem'0 Memory.op_kind_add).
-      { econs; eauto. ss. }
+	      assert
+	        (PROM:
+	           Memory.promise prom' mem' (fst a) (snd a) from Message.reserve
+	             promises2 mem'0 Memory.op_kind_add)
+	        by (econs 1; eauto; [econs | i; inv MSG]).
       destruct th. esplits.
       { eapply Trace.steps_trans.
         { eauto. }
         { econs 2.
-          { econs 1. econs; eauto. }
+          { econs 1. econs.
+            - econs.
+              + exact PROM.
+              + econs.
+              + reflexivity.
+            - ss. }
           { econs 1. }
           { ss. }
         }
@@ -1060,28 +1161,43 @@ Proof.
       { inv PR. erewrite Memory.add_o in GET; eauto. des_ifs.
         { ss. des; clarify. right. exploit NOTIN; eauto.
           { econs; eauto. refl. }
-          i. des; auto. inv x. exfalso. eapply DISJOINT; eauto.
-          econs; ss. refl.
+          i. des; auto.
+          match goal with
+          | COV: covered _ _ mem0 |- _ =>
+              inv COV; exfalso; eapply DISJOINT; eauto;
+              econs; ss; refl
+          end.
         }
         { left. econs; eauto. }
       }
       { erewrite add_covered in PR; eauto. des; auto. subst.
         right. right. exploit NOTIN; eauto. i. des; auto.
-        inv x. exfalso. eapply DISJOINT; eauto. }
+        match goal with
+        | COV: covered _ _ mem0 |- _ =>
+            inv COV; exfalso; eapply DISJOINT; eauto
+        end. }
     }
-    { exists to. esplits; eauto.
-      { right. right. exploit NOTIN; eauto.
-        { econs; eauto. refl. }
-        i. des; auto. inv x. exfalso. eapply DISJOINT; eauto.
-        econs; ss. refl.
-      }
+      { exists to. esplits; eauto.
+        { right. right. exploit NOTIN; eauto.
+          { econs; eauto. refl. }
+          i. des; auto.
+          match goal with
+          | COV: covered _ _ mem0 |- _ =>
+              inv COV; exfalso; eapply DISJOINT; eauto;
+              econs; ss; refl
+          end.
+        }
       { left. auto. }
     }
     { exists to. esplits; eauto.
       { right. right. exploit NOTIN; eauto.
         { econs; eauto. refl. }
-        i. des; auto. inv x. exfalso. eapply DISJOINT; eauto.
-        econs; ss. refl.
+        i. des; auto.
+        match goal with
+        | COV: covered _ _ mem0 |- _ =>
+            inv COV; exfalso; eapply DISJOINT; eauto;
+            econs; ss; refl
+        end.
       }
       { refl. }
     }
@@ -1438,17 +1554,21 @@ Proof.
                                (EVENTABLE: eventable_below mem'0 prom'0 (intervals_sum l) loc ts),
                Time.le ts (max loc)).
     { i. unfold eventable_below in EVENTABLE. des. etrans; eauto.
-      unfold eventable in TIME. des.
-      { inv TIME. eapply MAX in GET. auto. }
-      { inv TIME. eapply MAX in GET. inv ITV. ss. etrans; eauto. }
-      { eapply reservations_added_covered in ADDEDPROM; eauto. des.
-        exploit ADDEDPROM1.
-        { right. eauto. }
-        i. eapply reservations_added_covered in ADDEDPROM0; eauto. des.
-        exploit ADDEDPROM2.
-        { left. eauto. }
-        i. inv x2. eapply MAX in GET. inv ITV. ss. etrans; eauto.
-      }
+      unfold eventable in TIME.
+      destruct TIME as [CONC | [COVP | ITVSP]].
+      { inv CONC. eapply MAX in GET. auto. }
+      { inv COVP. eapply MAX in GET. inv ITV. ss. etrans; eauto. }
+      { eapply intervals_sum_interval in ITVSP.
+        destruct ITVSP as [from' [to' [IN_ITV ITV_MEM]]].
+        pose proof (reservations_added_covered ADDEDPROMALL loc to) as COVIFF.
+        destruct COVIFF as [_ COVIFF_REV].
+        assert (COVPROM0: covered loc to prom'0).
+        { apply COVIFF_REV. right.
+          eapply intervals_sum_interval.
+          exists from', to'. split.
+          { eapply List.in_or_app. left. eauto. }
+          { eauto. } }
+        inv COVPROM0. eapply MAX in GET. inv ITV. ss. etrans; eauto. }
     }
     eapply List.Forall2_app.
     { eapply list_Forall2_impl; eauto. i. ss.

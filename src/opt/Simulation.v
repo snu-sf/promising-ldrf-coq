@@ -5,16 +5,16 @@ From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import SimMemory.
+Require Import opt.SimMemory.
 
 Set Implicit Arguments.
 
@@ -82,5 +82,13 @@ Lemma sim_future
   sim ths_src sc2_src mem2_src ths_tgt sc2_tgt mem2_tgt.
 Proof.
   pfold. ii.
-  punfold SIM. exploit SIM; (try by etrans; eauto); eauto.
+  punfold SIM.
+  exploit (SIM _ _ _ _ SC1 MEMORY1 WF_SRC WF_TGT).
+  { etrans; eauto. }
+  { etrans; eauto. }
+  { etrans; eauto. }
+  { etrans; eauto. }
+  intros [SIM_TERMINAL SIM_STEP]. splits.
+  - i. eapply SIM_TERMINAL; eauto.
+  - i. eapply SIM_STEP; eauto.
 Qed.

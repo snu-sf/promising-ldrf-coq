@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -9,21 +9,21 @@ From PromisingLib Require Import Loc.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import Cover.
-Require Import MemorySplit.
-Require Import MemoryMerge.
-Require Import FulfillStep.
+Require Import prop.Cover.
+Require Import prop.MemorySplit.
+Require Import prop.MemoryMerge.
+Require Import prop.FulfillStep.
 
 Set Implicit Arguments.
 
@@ -36,8 +36,8 @@ Inductive sim_message: forall (msg_src msg_tgt: Message.t), Prop :=
 | sim_message_reserve:
     sim_message Message.reserve Message.reserve
 .
-Hint Constructors sim_message.
-
+Hint Constructors sim_message : core.
+#[export]
 Program Instance sim_message_PreOrder: PreOrder sim_message.
 Next Obligation.
   ii. destruct x; econs; refl.
@@ -53,8 +53,8 @@ Inductive message_same_kind: forall (msg_src msg_tgt: Message.t), Prop :=
 | same_message_kine_reserve:
     message_same_kind Message.reserve Message.reserve
 .
-Hint Constructors sim_message.
-
+Hint Constructors sim_message : core.
+#[export]
 Program Instance message_same_kind_Equivalence: Equivalence message_same_kind.
 Next Obligation.
   ii. destruct x; econs.
@@ -87,6 +87,7 @@ Inductive sim_memory (mem_src mem_tgt:Memory.t): Prop :=
         Memory.get loc to mem_tgt = Some (from, Message.reserve))
 .
 
+#[global]
 Program Instance sim_memory_PreOrder: PreOrder sim_memory.
 Next Obligation.
   econs; try refl. i. esplits; eauto. refl.
@@ -122,7 +123,7 @@ Lemma sim_memory_get_message_same_kind
       (ITV_TGT: Interval.mem (from_tgt, to_tgt) ts):
   message_same_kind msg_src msg_tgt.
 Proof.
-  destruct msg_src, msg_tgt; try by econs.
+  destruct msg_src, msg_tgt; try econs.
   - inv SIM. rewrite <- RESERVE in GET_TGT.
     exploit Memory.get_disjoint; [exact GET_SRC|exact GET_TGT|..]. i. des; try congr.
     exfalso. apply (x0 ts); auto.
@@ -151,7 +152,7 @@ Proof.
   exploit COVER0.
   { econs; eauto. econs; try refl.
     exploit Memory.get_ts; eauto. i. des; subst; timetac. }
-  i. dup x. inv x0. esplits; eauto.
+  i. dup x0. inv x0. esplits; eauto.
   - destruct (Time.le_lt_dec from from_src); ss.
     dup COVER. specialize (COVER2 loc from). des. exploit COVER2.
     { econs; eauto.
@@ -162,7 +163,7 @@ Proof.
     + subst. exploit MSG; try exact GET0. i. des.
       exploit Memory.get_disjoint; [exact GET_SRC|exact GET1|..]. i. des.
       * subst. inv ITV. timetac.
-      * exfalso. apply (x1 from).
+      * exfalso. apply (x0 from).
         { inv ITV. econs; eauto. s. econs; eauto. }
         { econs; try refl. s.
           exploit Memory.get_ts; try exact GET1. i. des; ss.
@@ -170,7 +171,7 @@ Proof.
     + exploit Memory.get_disjoint; [exact GET|exact GET0|..]. i. des.
       * subst. inv ITV0. timetac.
       * exfalso. destruct (Time.le_lt_dec to to0).
-        { apply (x1 to).
+        { apply (x0 to).
           - econs; try refl.
             exploit Memory.get_ts; try exact GET. i. des; ss.
             subst. inv ITV0. inv FROM.
@@ -178,7 +179,7 @@ Proof.
             exploit Memory.get_ts; try exact GET. i. des; ss.
             + subst. inv l.
             + eapply TimeFacts.lt_le_lt; eauto. econs; eauto. }
-        { apply (x1 to0).
+        { apply (x0 to0).
           - inv ITV0. econs; ss.
             + inv TO; ss. inv H. congr.
             + econs. ss.
@@ -207,7 +208,7 @@ Proof.
     { rewrite x1. apply Time.bot_spec. }
     exploit COVER; i.
     { econs; eauto. econs; eauto. refl. }
-    inv x. exploit Memory.max_ts_spec; try exact GET0. i. des.
+    inv x1. exploit Memory.max_ts_spec; try exact GET0. i. des.
     inv ITV. ss. etrans; eauto.
   - specialize (COVER loc (Memory.max_ts loc mem_tgt)). des.
     exploit Memory.max_ts_spec; try eapply (INHABITED0 loc). i. des.
@@ -215,7 +216,7 @@ Proof.
     { rewrite x1. apply Time.bot_spec. }
     exploit COVER0; i.
     { econs; eauto. econs; eauto. refl. }
-    inv x. exploit Memory.max_ts_spec; try exact GET0. i. des.
+    inv x1. exploit Memory.max_ts_spec; try exact GET0. i. des.
     inv ITV. ss. etrans; eauto.
 Qed.
 
@@ -336,7 +337,7 @@ Lemma sim_memory_add
 Proof.
   inv SIM. econs; i.
   - rewrite add_covered; [|eauto]. rewrite (@add_covered mem2_tgt); [|eauto].
-    econs; i; des; (try by right).
+    econs; i; des; (try sfby right); eauto; ss.
     + left. eapply COVER. eauto.
     + left. eapply COVER. eauto.
   - revert GET. erewrite Memory.add_o; eauto. condtac; ss.
@@ -488,7 +489,7 @@ Lemma sim_memory_closed_message
       (TGT: Memory.closed_message msg mem_tgt):
   Memory.closed_message msg mem_src.
 Proof.
-  inv TGT; ss. econs. eapply sim_memory_closed_opt_view; eauto.
+  inv TGT; ss; econs. eapply sim_memory_closed_opt_view; eauto.
 Qed.
 
 
@@ -511,7 +512,7 @@ Proof.
     { subst. esplits. eapply CLOSED_TGT. }
     destruct (COVER loc to1). exploit H; i.
     { econs; try exact GET1. econs; eauto. refl. }
-    inv x. inv ITV. ss. inv TO; cycle 1.
+    inv x1. inv ITV. ss. inv TO; cycle 1.
     { inv H1. esplits; eauto. }
     exfalso.
     destruct (Time.le_lt_dec to from2).
@@ -519,7 +520,7 @@ Proof.
       exploit (EMPTY to); eauto. i. congr. }
     destruct (COVER loc from2). exploit H3; i.
     { econs; eauto. econs; eauto. econs. ss. }
-    inv x. inv ITV. ss. inv TO.
+    inv x1. inv ITV. ss. inv TO.
     - exploit Memory.get_ts; try exact GET2. i. des.
       { subst. inv FROM0. }
       exploit Memory.get_ts; try exact GET0. i. des.
@@ -546,7 +547,7 @@ Proof.
       { inv H. esplits; eauto. }
       destruct (COVER loc from2). exploit H1; i.
       { econs; try exact x2. econs; ss. econs; ss. }
-      inv x. inv ITV. ss. inv TO; cycle 1.
+      inv x5. inv ITV. ss. inv TO; cycle 1.
       { inv H2. exploit (EMPTY to0); eauto; try refl. i. congr. }
       exploit Memory.get_disjoint; [exact GET2|exact GET|..]. i. des.
       { subst. timetac. }
@@ -560,7 +561,7 @@ Proof.
     - destruct (TimeFacts.le_lt_dec to2 from).
       + destruct (COVER loc to2). exploit H; i.
         { econs; eauto. econs; ss. refl. }
-        inv x. inv ITV. ss.
+        inv x5. inv ITV. ss.
         exploit (x4 to0); eauto; try congr.
         { eapply TimeFacts.lt_le_lt; try exact TO; ss. }
         destruct (Time.le_lt_dec to to0); ss.
@@ -574,7 +575,7 @@ Proof.
         eapply TimeFacts.le_lt_lt; try exact x5. ss.
       + destruct (COVER loc from). exploit H; i.
         { econs; try exact GET2. econs; ss. econs. ss. }
-        inv x. inv ITV. ss.
+        inv x5. inv ITV. ss.
         destruct (TimeFacts.le_lt_dec to to0).
         * exploit Memory.get_ts; try exact x2. i. des.
           { subst. inv x3. }
@@ -598,7 +599,7 @@ Proof.
   { subst. inv TS1. }
   destruct (COVER loc ts). exploit H0; i.
   { econs; eauto. econs; ss. refl. }
-  inv x. inv ITV. ss.
+  inv x1. inv ITV. ss.
   destruct (TimeFacts.le_lt_dec to from2).
   { exploit (EMPTY to); try congr.
     eapply TimeFacts.lt_le_lt; try exact TS1. ss. }
@@ -642,7 +643,7 @@ Proof.
       { inv H. esplits; eauto. }
       destruct (COVER loc from2). exploit H0; i.
       { econs; try exact x2. econs; ss. econs; ss. }
-      inv x. inv ITV. ss. inv TO; cycle 1.
+      inv x5. inv ITV. ss. inv TO; cycle 1.
       { inv H2. exploit (EMPTY to0); eauto; try refl. i. congr. }
       exploit Memory.get_disjoint; [exact GET2|exact GET|..]. i. des.
       { subst. timetac. }
@@ -656,7 +657,7 @@ Proof.
     - destruct (TimeFacts.le_lt_dec to2 from).
       + destruct (COVER loc to2). exploit H0; i.
         { econs; eauto. econs; ss. refl. }
-        inv x. inv ITV. ss.
+        inv x5. inv ITV. ss.
         exploit (x4 to0); eauto; try congr.
         { eapply TimeFacts.lt_le_lt; try exact TO; ss. }
         destruct (Time.le_lt_dec to to0); ss.
@@ -670,7 +671,7 @@ Proof.
         eapply TimeFacts.le_lt_lt; try exact x5. ss.
       + destruct (COVER loc from). exploit H0; i.
         { econs; try exact GET2. econs; ss. econs. ss. }
-        inv x. inv ITV. ss.
+        inv x5. inv ITV. ss.
         destruct (TimeFacts.le_lt_dec to to0).
         * exploit Memory.get_ts; try exact x2. i. des.
           { subst. inv x3. }
@@ -694,7 +695,7 @@ Proof.
   { subst. inv TS1. }
   destruct (COVER loc ts). exploit H; i.
   { econs; eauto. econs; ss. refl. }
-  inv x. inv ITV. ss.
+  inv x1. inv ITV. ss.
   destruct (TimeFacts.le_lt_dec to from2).
   { exploit (EMPTY to); try congr.
     eapply TimeFacts.lt_le_lt; try exact TS1. ss. }
@@ -781,7 +782,7 @@ Proof.
   - inv H.
     destruct (Memory.get loc to mem1_src) as [[]|] eqn:GET1.
     + inv CAP_SRC. exploit SOUND; eauto. i.
-      rewrite x in GET. inv GET.
+      rewrite x0 in GET. inv GET.
       eapply cap_covered; eauto.
       inv MEM1. rewrite <- COVER.
       econs; eauto.
@@ -790,7 +791,7 @@ Proof.
   - inv H.
     destruct (Memory.get loc to mem1_tgt) as [[]|] eqn:GET1.
     + inv CAP_TGT. exploit SOUND; eauto. i.
-      rewrite x in GET. inv GET.
+      rewrite x0 in GET. inv GET.
       eapply cap_covered; eauto.
       inv MEM1. rewrite COVER.
       econs; eauto.
@@ -798,7 +799,7 @@ Proof.
       econs; eauto.
   - destruct (Memory.get loc to mem1_tgt) as [[]|] eqn:GET1.
     + inv CAP_TGT. exploit SOUND; eauto. i.
-      rewrite x in GET. inv GET.
+      rewrite x0 in GET. inv GET.
       inv MEM1. exploit MSG; eauto. i. des.
       inv CAP_SRC. exploit SOUND; eauto. i.
       esplits; eauto.
@@ -806,13 +807,13 @@ Proof.
       esplits; eauto. refl.
   - destruct (Memory.get loc to mem1_src) as [[]|] eqn:GET1.
     + inv CAP_SRC. exploit SOUND; eauto. i.
-      rewrite x in H. inv H.
+      rewrite x0 in H. inv H.
       inv MEM1. rewrite RESERVE in GET1.
       inv CAP_TGT. exploit SOUND0; eauto.
     + exploit sim_memory_cap_get_src; eauto. i. des. auto.
   - destruct (Memory.get loc to mem1_tgt) as [[]|] eqn:GET1.
     + inv CAP_TGT. exploit SOUND; eauto. i.
-      rewrite x in H. inv H.
+      rewrite x0 in H. inv H.
       inv MEM1. rewrite <- RESERVE in GET1.
       inv CAP_SRC. exploit SOUND0; eauto.
     + exploit sim_memory_cap_get_tgt; eauto. i. des. auto.
@@ -837,11 +838,11 @@ Lemma fulfill_write_sim_memory
 Proof.
   inv FULFILL.
   exploit TViewFacts.write_future_fulfill;
-    try exact REL_CLOSED; try exact SC1; eauto; try by apply WF1.
-  { apply WF1. eapply Memory.remove_get0. eauto. }
+    try exact REL_CLOSED; try exact SC1; eauto; try apply WF1.
+  { eapply Memory.remove_get0. eauto. }
   i. des.
   exploit MemorySplit.remove_promise_remove;
-    try exact REMOVE; eauto; try apply WF1; try by econs; eauto.
+    try exact REMOVE; eauto; try apply WF1; try sfby econs; eauto.
   { econs. inv REL_LE; try apply Time.bot_spec.
     cut (Time.le (View.rlx (View.unwrap (Some lhs)) loc)
                  (View.rlx (View.unwrap (Some rhs)) loc)).
@@ -852,7 +853,7 @@ Proof.
     destruct lhs; destruct rhs; inv LE; ss. }
   i. des.
   esplits; eauto.
-  - econs; eauto.
+  - econs; eauto. econs; eauto.
     i. destruct ord; inv ORD; inv H.
   - eapply promise_lower_sim_memory; eauto. econs.
 Qed.
@@ -875,12 +876,20 @@ Lemma promise_fulfill_write_sim_memory
 Proof.
   exploit Local.promise_step_future; eauto. i. des.
   inv PROMISE. inv FULFILL. ss.
-  exploit TViewFacts.write_future_fulfill; try exact REL_WF; eauto; try by apply WF2.
+  exploit TViewFacts.write_future_fulfill;
+    try exact REL_WF; eauto; try sfby (apply WF2).
   { eapply Memory.future_closed_opt_view; eauto. }
   { eapply Memory.promise_get2; eauto. inv PROMISE0; ss. }
   s. i. des.
-  exploit MemorySplit.remove_promise_remove;
-    try exact REMOVE; eauto; try apply WF2; try by econs; eauto.
+  hexploit (MemorySplit.remove_promise_remove
+              (promises0:=promises2) (mem0:=mem2) (loc:=loc) (from:=from) (to:=to)
+              (val1:=val) (released1:=released)
+              (msg2:=Message.concrete val (TView.write_released (Local.tview lc0) sc2 loc to releasedm ord))
+              (promises2:=promises0)).
+  { inv WF2. auto. }
+  { econs. exact REL_LE. }
+  { exact MSG_WF. }
+  { econs. exact WF_RELEASED. }
   { econs. inv REL_LE; try apply Time.bot_spec.
     cut (Time.le (View.rlx (View.unwrap (Some lhs)) loc)
                  (View.rlx (View.unwrap (Some rhs)) loc)).
@@ -889,6 +898,8 @@ Proof.
       { i. inv H1. auto. }
       eapply CLOSED2. apply WF2. eapply Memory.remove_get0. eauto. }
     destruct lhs; destruct rhs; inv LE; ss. }
+  { exact TIME. }
+  { exact REMOVE. }
   i. des.
   esplits; eauto.
   - econs; eauto. econs; eauto.

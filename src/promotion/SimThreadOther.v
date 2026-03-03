@@ -8,25 +8,25 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
-Require Import PromiseConsistent.
+Require Import prop.PromiseConsistent.
 
-Require Import FulfillStep.
+Require Import prop.FulfillStep.
 
-Require Import PromotionDef.
-Require Import SimCommon.
+Require Import promotion.PromotionDef.
+Require Import promotion.SimCommon.
 
 Set Implicit Arguments.
 
@@ -45,8 +45,7 @@ Module SimThreadOther.
       (FULFILLABLE: fulfillable l (Local.tview (Thread.local e_src)) (Thread.memory e_src)
                                   (Local.promises (Thread.local e_src)))
   .
-  Hint Constructors sim_thread.
-
+  Hint Constructors sim_thread : core.
   Lemma sim_thread_promise_step
         l e1_src
         pf e_tgt e1_tgt e2_tgt
@@ -351,7 +350,7 @@ Module SimThreadOther.
     - left. unfold Thread.steps_failure in *. des.
       exploit sim_thread_plus_step; eauto. s. i. des.
       destruct e_src0; ss. inv STEP_SRC.
-      destruct pf; try by (inv STEP; inv STEP0).
+      destruct pf; try sfby (inv STEP; inv STEP0).
       esplits; eauto.
     - right.
       exploit sim_thread_rtc_tau_step; try exact STEPS; eauto. i. des.

@@ -1,5 +1,5 @@
-Require Import RelationClasses.
-Require Import List.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import List.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -9,39 +9,39 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import PromiseConsistent.
-Require Import Pred.
-Require Import Trace.
-Require Import JoinedView.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.PromiseConsistent.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import prop.JoinedView.
 
-Require Import MemoryProps.
-Require Import OrderedTimes.
+Require Import prop.MemoryProps.
+Require Import prop.OrderedTimes.
 Require SimMemory.
 
-Require Import PFStep.
-Require Import LocalPFThread.
-Require Import TimeTraced.
-Require Import PFConsistentStrong.
-Require Import Mapping.
-Require Import GoodFuture.
-Require Import CapMap.
-Require Import CapFlex.
-Require Import Pred.
+Require Import ldrfpf.PFStep.
+Require Import ldrfpf.LocalPFThread.
+Require Import ldrfpf.TimeTraced.
+Require Import prop.PFConsistentStrong.
+Require Import prop.Mapping.
+Require Import prop.GoodFuture.
+Require Import ldrfpf.CapMap.
+Require Import prop.CapFlex.
+Require Import prop.Pred.
 
-Require Import LocalPFSim.
+Require Import ldrfpf.LocalPFSim.
 
 Set Implicit Arguments.
 
@@ -268,7 +268,7 @@ Section SIMTIME.
               { econs; eauto. }
               i. des. ss. inv UNCH.
               set (PROM := (sim_promise_contents PROMS0) ploc pts).
-              rewrite NPROM in *. inv PROM; try by (eapply NPROM0; eauto).
+              rewrite NPROM in *. inv PROM; try sfby (eapply NPROM0; eauto).
             }
             { eapply BOT in Heq. des. eapply PROM; eauto. }
           }
@@ -280,8 +280,8 @@ Section SIMTIME.
       hexploit (list_match_rev tr1). i. des; clarify.
       { eapply Forall2_tail in TRACE1. des. ss.
         exists tr'0, (Thread.local e3), e1, (Thread.mk _ st2 lc2 sc0 memory0). splits.
-        { eapply Trace.steps_trans; eauto. }
-        { eauto. }
+        { eapply Trace.steps_trans; eauto. econs; eauto. econs; eauto. }
+        { eauto. econs; eauto. econs; eauto. }
         { inv READING; inv EVT; econs; eauto. }
         { eapply Forall_app; eauto. econs; eauto. ss.
           inv READING; inv EVT; eauto. }
@@ -304,7 +304,7 @@ Section SIMTIME.
         eapply Trace.steps_separate in STEPS0. des.
         exists l1'0, t, t0, th1. splits.
         { eauto. }
-        { esplits. eapply Trace.steps_trans; eauto. }
+        { esplits. eapply Trace.steps_trans; eauto. econs; eauto. econs; eauto. }
         { inv READING; inv EVT0; econs; eauto. }
         { eapply Forall_app_inv in SILENT0. des. auto. }
         { eapply Forall_app_inv in FORALL1. des. auto. }

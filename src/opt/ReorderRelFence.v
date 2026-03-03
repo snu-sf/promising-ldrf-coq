@@ -6,28 +6,28 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import FulfillStep.
-Require Import ReorderStep.
+Require Import prop.FulfillStep.
+Require Import opt.ReorderStep.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -72,14 +72,16 @@ Proof.
   { apply WF1_SRC. }
   { apply WF1_TGT. }
   i. des.
+  exploit sim_memory_closed_message; eauto. i.
   exploit Memory.promise_future; try apply PROMISE_SRC; try apply WF1_SRC; eauto.
-  { SimPromises.none_if_tac; econs; ss. inv CLOSED.
-    eapply sim_memory_closed_opt_view; eauto. }
+  { unfold SimPromises.none_if, SimPromises.none_if_released.
+    destruct msg as [val0 released0|]; simpl.
+    - destruct (SimPromises.mem loc to pview); eauto.
+      econs. econs.
+    - econs. }
   i. des.
   esplits; eauto.
-  - econs; eauto.
-    SimPromises.none_if_tac; econs; ss. inv CLOSED.
-    eapply sim_memory_closed_opt_view; eauto.
+  - econs; eauto. SimPromises.none_if_tac. econs; eauto. econs; eauto.
   - econs; eauto.
 Qed.
 
@@ -106,9 +108,17 @@ Proof.
   exploit sim_memory_get; try apply GET; try apply MEM1. i. des. inv MSG.
   esplits; eauto.
   - econs; eauto. eapply TViewFacts.readable_mon; eauto. apply TVIEW.
-  - econs; eauto. inv TVIEW. ss. econs; s.
-    + i. unfold LocFun.find. etrans; [by apply WF1_SRC|].
-      eauto using View.join_l.
+  - econs; eauto.
+    destruct TVIEW as [TVIEW_REL TVIEW_CUR TVIEW_ACQ]. ss.
+    econs; s.
+    + i. unfold LocFun.find.
+      transitivity (TView.cur (Local.tview lc1_tgt)).
+      { specialize (TVIEW_REL loc0). exact TVIEW_REL. }
+      transitivity
+        (View.join (TView.cur (Local.tview lc1_tgt))
+           (View.singleton_ur_if (Ordering.le Ordering.relaxed ord_tgt) loc ts)).
+      { apply View.join_l. }
+      apply View.join_l.
     + repeat apply View.join_le; ss.
       * unfold View.singleton_ur_if. repeat condtac; viewtac.
       * repeat condtac; viewtac.
@@ -153,15 +163,15 @@ Proof.
      (TView.write_released (Local.tview lc1_tgt) sc2_tgt loc to releasedm_tgt ord_tgt)).
   { unguardH PVIEW. des.
     - unfold TView.write_released.
-      condtac; [|by econs].
+      condtac; [|sfby econs].
       condtac; cycle 1.
-      { by destruct ord_src, ord_tgt; inv PVIEW; inv COND0. }
+      { sfby destruct ord_src, ord_tgt; inv PVIEW; inv COND0. }
       econs. unfold TView.write_tview. s.
-      repeat (condtac; aggrtac); try by apply WF1_TGT.
+      repeat (condtac; aggrtac); try sfby apply WF1_TGT.
       + rewrite <- View.join_r. rewrite <- ? View.join_l. apply LOCAL1.
       + rewrite <- View.join_r. rewrite <- ? View.join_l.
         etrans; [|apply LOCAL1]. apply WF1_SRC.
-    - unfold TView.write_released. repeat (condtac; viewtac).
+    - unfold TView.write_released. repeat (condtac; viewtac). refl.
   }
   assert (RELT_WF:
    View.opt_wf (TView.write_released (Local.tview lc1_src) sc1_src loc to releasedm_src ord_src)).
@@ -187,8 +197,9 @@ Proof.
       { subst. unfold LocFun.find. condtac; apply View.join_le; viewtac.
         etrans; eauto. refl.
       }
-      unfold LocFun.find. etrans; [by apply WF1_SRC|].
-      eauto using View.join_l.
+      unfold LocFun.find.
+      etrans; [specialize (REL loc0); exact REL|].
+      apply View.join_l.
     + apply View.join_le; viewtac.
     + apply View.join_le; viewtac.
   - ss.
@@ -250,26 +261,28 @@ Proof.
                               Ordering.le ord_tgt Ordering.plain)).
   { destruct (Ordering.le ord_tgt Ordering.strong_relaxed) eqn:X.
     - right. unguardH ORD_TGT. destruct ord_tgt; des; ss.
-    - left. splits.
-      { by destruct ord_tgt; inv X. }
-      hexploit ORD0.
-      { by destruct ord_tgt; inv X. }
-      exploit Local.write_step_strong_relaxed; eauto.
-      { by destruct ord_tgt. }
-      i. eapply sim_local_promise_not_lower; try exact STEP1; eauto.
+    - left. split.
+      + destruct ord_tgt; ss; try inv X.
+      + hexploit ORD0.
+        * destruct ord_tgt; ss; try inv X.
+        * exploit Local.write_step_strong_relaxed; eauto.
+          { destruct ord_tgt; ss. }
+          i. eapply sim_local_promise_not_lower; try exact STEP1; eauto.
   }
   exploit sim_local_fulfill_relfenced; try apply STEP2;
     try apply LOCAL2; try apply MEM2; eauto.
   { eapply Memory.future_closed_opt_view; eauto. }
   i. des.
   exploit promise_fulfill_write_sim_memory; try exact STEP_SRC; try exact STEP_SRC0; eauto.
-  { i. hexploit ORD0; eauto.
-    i. des. subst. splits; auto. eapply sim_local_nonsynch_loc; eauto.
+  { i.
+    eapply sim_local_nonsynch_loc; eauto.
+    apply ORD0.
+    etrans; eauto.
   }
   i. des. esplits; eauto.
   - unguardH PVIEW. des.
     + unfold SimPromises.none_if_released in *. rewrite PVIEW0 in *. ss.
-    + subst. unfold TView.write_released at 1. condtac; [|by econs].
+    + subst. unfold TView.write_released at 1. condtac; [|sfby econs].
       destruct ord_src, ord_tgt; inv ORD; inv PVIEW; inv COND.
   - etrans; eauto.
 Qed.
@@ -337,7 +350,10 @@ Lemma sim_local_fence_relfenced
 Proof.
   inv STEP_TGT. esplits; eauto.
   - econs; eauto.
-    + i. eapply sim_local_nonsynch; eauto.
+    + i.
+      eapply sim_local_nonsynch; eauto.
+      eapply RELEASE.
+      etrans; eauto.
     + i. subst. eapply sim_local_memory_bot; eauto.
       eapply PROMISES; eauto. destruct ordw_tgt; ss.
   - inv LOCAL1. inv TVIEW. econs; ss.
@@ -405,7 +421,7 @@ Proof.
   econs; s.
   - unfold TView.read_fence_tview. condtac; ss.
     unfold TView.write_fence_tview. econs; repeat (condtac; aggrtac).
-  - econs; try by apply PROMISES.
+  - econs; try apply PROMISES.
     + inv PROMISES. ii. exploit LE; eauto.
       SimPromises.none_if_tac.
       exploit RELEASE; eauto. s. i. subst. ss.
@@ -559,7 +575,7 @@ Proof.
   - (* write *)
     guardH ORD2.
     hexploit sim_local_write_relfenced; try exact SC; eauto;
-      (try refl); (try by econs). i. des.
+      (try refl); (try sfby econs). i. des.
     esplits.
     + ss.
     + etrans; [eauto|]. econs 2; [|refl]. econs.
@@ -578,7 +594,7 @@ Proof.
     exploit sim_local_read_relfenced; eauto; try refl. i. des.
     exploit Local.read_step_future; eauto. i. des.
     hexploit sim_local_write_relfenced; try exact SC; eauto;
-      (try refl); (try by econs). i. des.
+      (try refl); (try sfby econs). i. des.
     esplits.
     + ss.
     + etrans; [eauto|]. econs 2; [|refl]. econs.

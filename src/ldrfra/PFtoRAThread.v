@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,27 +12,27 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import PromiseConsistent.
-Require Import Trace.
-Require Import MemoryProps.
-Require Import Mapping.
-Require Import JoinedView.
+Require Import prop.PromiseConsistent.
+Require Import prop.Trace.
+Require Import prop.MemoryProps.
+Require Import prop.Mapping.
+Require Import prop.JoinedView.
 
-Require Import PFStep.
-Require Import OrdStep.
-Require Import RAStep.
-Require Import Stable.
-Require Import PFtoRASimThread.
+Require Import ldrfpf.PFStep.
+Require Import ldrfra.OrdStep.
+Require Import ldrfra.RAStep.
+Require Import ldrfra.Stable.
+Require Import ldrfra.PFtoRASimThread.
 
 Set Implicit Arguments.
 
@@ -97,7 +97,7 @@ Module PFtoRAThread.
       stable_views mem2 views.
     Proof.
       ii. exploit CLOSED1; eauto. i.
-      inv x. specialize (RLX loc0). des.
+      inv x0. specialize (RLX loc0). des.
       exploit Memory.future_get1; try exact RLX; eauto. i. des.
       rewrite GET0 in *. inv GET. inv MSG_LE. inv RELEASED.
       etrans; eauto. eapply STABLE1; eauto.
@@ -202,8 +202,7 @@ Module PFtoRAThread.
         (SC: Memory.closed_timemap (Thread.sc e) (Thread.memory e))
         (MEM: Memory.closed (Thread.memory e))
     .
-    Hint Constructors wf_pf.
-
+    Hint Constructors wf_pf : core.
     Inductive wf_j (views: Loc.t -> Time.t -> list View.t) (e: Thread.t lang): Prop :=
     | wf_j_intro
         (WF: Local.wf (Thread.local e) (Thread.memory e))
@@ -213,8 +212,7 @@ Module PFtoRAThread.
         (JOINED_MEM: joined_memory views (Thread.memory e))
         (JOINED_VIEWS: wf_views views)
     .
-    Hint Constructors wf_j.
-
+    Hint Constructors wf_j : core.
     Inductive wf_ra (rels: ReleaseWrites.t) (e: Thread.t lang): Prop :=
     | wf_ra_intro
         (WF: Local.wf (Thread.local e) (Thread.memory e))
@@ -222,8 +220,7 @@ Module PFtoRAThread.
         (MEM: Memory.closed (Thread.memory e))
         (RELS: ReleaseWrites.wf rels (Local.promises (Thread.local e)) (Thread.memory e))
     .
-    Hint Constructors wf_ra.
-
+    Hint Constructors wf_ra : core.
     Lemma step_pf_future
           pf e e1 e2
           (WF1: wf_pf e1)
@@ -504,10 +501,10 @@ Module PFtoRAThread.
         { i. subst. destruct (L loc) eqn:LOC.
           - split; ss. inv EVENT. destruct msg; ss. inv MSG.
             exploit PROMISE; eauto; ss.
-          - exfalso. apply H. esplits; eauto. congr.
+          - exfalso. apply H. esplits; eauto.
         }
         i. unguard. des.
-        - esplits; eauto. left. split; ss.
+        - esplits; eauto. econs; eauto. left. split; ss.
           exploit Thread.step_future; try exact STEP_PF; eauto. i. des.
           exploit Thread.step_future; try eapply STEP0; eauto. i. des.
           exploit OrdThread.step_future; try exact STEP_SRC; eauto. i. des.
@@ -535,7 +532,7 @@ Module PFtoRAThread.
               exploit COMPLETE; try exact GET. i. des. inv MSG.
               inv LOCAL. inv TVIEW. specialize (REL loc). des_ifs.
               rewrite REL. esplits; eauto.
-        - esplits; eauto. right. esplits; eauto.
+        - esplits; eauto. econs; eauto. right. esplits; eauto.
           hexploit step_promise_consistent; try exact STEP_PF; try apply SIM1; eauto. i.
           inv SIM1. inv SIM_JOINED. inv SIM_RA.
           apply inj_pair2 in H4. subst.
@@ -590,7 +587,8 @@ Module PFtoRAThread.
         eapply PFtoRASimThread.sim_memory_stable_view; eauto. }
       i. des.
       hexploit Stable.promise_step; try exact STEP_SRC; try eapply SIM1; eauto. i. des.
-      split; try by econs.
+      split.
+      2:{ econs. }
       exploit Thread.step_future; try exact STEP_PF; eauto. i. des.
       exploit Local.promise_step_future; try exact LOCAL; eauto. s. i. des.
       exploit Local.promise_step_future; try exact STEP_SRC; eauto. s. i. des.
@@ -677,7 +675,7 @@ Module PFtoRAThread.
           (<<RACE: RARaceW.ra_race L rels1 (Local.tview (Thread.local e1_ra)) loc to ord>>)).
     Proof.
       inv STEP.
-      - left. esplits; eauto; try econs 1. econs.
+      - left. esplits; eauto; try econs 1; try econs; try exact SIM1.
       - exploit sim_thread_step; eauto. i. des.
         + left. esplits.
           * econs 2; eauto.
@@ -712,7 +710,7 @@ Module PFtoRAThread.
     Proof.
       revert views1 rels1 e1_j e1_ra SIM1 WF1_PF WF1_J WF1_RA SILENT PF CONS.
       induction STEPS; i; ss.
-      { left. esplits; eauto. econs 1; eauto. }
+      { left. esplits; try exact SIM1; try econs 1; eauto. }
       subst. exploit sim_thread_step; try exact SIM1; eauto.
       { ii. inv PF. exploit H1; ss; eauto. }
       { exploit Thread.step_future; try exact STEP; try apply WF1_PF. i. des.
@@ -753,7 +751,7 @@ Module PFtoRAThread.
     Proof.
       exploit JSim.sim_thread_reserve_step;
         try eapply SIM1; try eapply WF1_PF; try eapply WF1_J; eauto.
-      i. des. inv STEP0. inv STEP1.
+      i. des. dup STEP0. inv STEP1. inv STEP2.
       exploit PFtoRASimThread.reserve_step;
         try eapply SIM1; try eapply WF1_J; try eapply WF1_RA.
       { econs; eauto. }
@@ -816,7 +814,7 @@ Module PFtoRAThread.
         try eapply SIM1; try eapply WF1_J; try eapply WF1_RA.
       { econs; eauto. }
       i. des.
-      esplits; eauto.
+      esplits; eauto. econs; eauto. econs; eauto.
       exploit Thread.rtc_cancel_step_future; [econs 2|..];
         try eapply STEP_SRC; try eapply WF1_RA; eauto. i. des.
       hexploit future_closed_views; try eapply SIM1; eauto. i.

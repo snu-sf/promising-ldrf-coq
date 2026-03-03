@@ -1,5 +1,5 @@
-Require Import Bool.
-Require Import List.
+From Stdlib Require Import Bool.
+From Stdlib Require Import List.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -8,25 +8,25 @@ From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import FulfillStep.
+Require Import prop.FulfillStep.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -281,8 +281,7 @@ Inductive ctx (sim_thread:SIM_THREAD lang lang): SIM_THREAD lang lang :=
         (State.mk rs_src [Stmt.dowhile stmts_src cond_src]) lc_src sc0_src mem0_src
         (State.mk rs_tgt [Stmt.dowhile stmts_tgt cond_tgt]) lc_tgt sc0_tgt mem0_tgt
 .
-Hint Constructors ctx.
-
+Hint Constructors ctx : core.
 Lemma ctx_mon: monotone9 ctx.
 Proof.
   ii. inv IN.
@@ -292,8 +291,7 @@ Proof.
   - econs 4; eauto; eapply _sim_stmts_mon; eauto.
   - econs 5; eauto; eapply _sim_stmts_mon; eauto.
 Qed.
-Hint Resolve ctx_mon.
-
+Hint Resolve ctx_mon : core.
 
 Lemma ctx_wcompat: wcompatible9 (@_sim_thread lang lang) ctx.
 Proof.
@@ -311,7 +309,7 @@ Proof.
     splits; s; ii.
     { right. inv TERMINAL_TGT. ss. esplits; eauto; ss. }
     { right. subst. esplits; eauto. }
-    inv STEP_TGT; try by inv STEP; inv STATE.
+    inv STEP_TGT; try sfby (inv STEP); inv STATE.
     inv STEP; ss.
     exploit sim_local_promise; eauto. i. des.
     right. esplits.
@@ -327,7 +325,7 @@ Proof.
     exploit SIM1; try apply SC; eauto. i. des.
     splits; s; ii.
     { inv TERMINAL_TGT. destruct stmts1_tgt, stmts2_tgt; inv H0.
-      exploit TERMINAL; try by econs. i. des.
+      exploit TERMINAL; try sfby econs. i. des.
       - left.
         unfold Thread.steps_failure in *. des.
         destruct e2, e3, state, state0.
@@ -340,7 +338,7 @@ Proof.
         exploit Thread.rtc_tau_step_future; eauto. s. i. des.
         inv TERMINAL0. ss.
         exploit SIM2; try apply SC0; eauto using Memory.future_future_weak. s. i. des.
-        exploit TERMINAL0; try by econs. i. des.
+        exploit TERMINAL0; try sfby econs. i. des.
         + left.
           unfold Thread.steps_failure in *. des.
           destruct e2, state.
@@ -368,7 +366,7 @@ Proof.
         + ss.
     }
     destruct stmts1_tgt.
-    + exploit TERMINAL; try by econs. i. des.
+    + exploit TERMINAL; try sfby econs. i. des.
       * left.
         unfold Thread.steps_failure in *. des.
         destruct e2, e3, state, state0. ss.

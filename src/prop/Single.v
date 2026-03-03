@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,23 +12,23 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Pred.
-Require Import Trace.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import lang.Behavior.
 
-Require Import ReorderCancel.
-Require Import ReorderReserve.
-Require Import MemoryProps.
-Require Import SplitCertification.
+Require Import prop.ReorderCancel.
+Require Import prop.ReorderReserve.
+Require Import prop.MemoryProps.
+Require Import prop.SplitCertification.
 
 Set Implicit Arguments.
 
@@ -46,8 +46,7 @@ Module SConfiguration.
       (CONSISTENT: e <> ThreadEvent.failure -> Thread.consistent (Thread.mk _ st4 lc4 sc4 memory4)):
       step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
   .
-  Hint Constructors step.
-
+  Hint Constructors step : core.
   Inductive steps:
     forall (es: list ThreadEvent.t) (tid: Ident.t) (c1 c2:Configuration.t), Prop :=
   | steps_nil
@@ -61,8 +60,7 @@ Module SConfiguration.
     :
       steps (ehd :: etl) tid c1 c3
   .
-  Hint Constructors steps.
-
+  Hint Constructors steps : core.
   Lemma steps_trans es0 es1 tid c0 c1 c2
         (STEPS0: steps es0 tid c0 c1)
         (STEPS1: steps es1 tid c1 c2)
@@ -95,8 +93,7 @@ Module SConfiguration.
       (CONSISTENT: Thread.consistent (Thread.mk _ st4 lc4 sc4 memory4)):
       reservation_only_step tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
   .
-  Hint Constructors reservation_only_step.
-
+  Hint Constructors reservation_only_step : core.
   Lemma reservation_only_step_step tid c1 c2
         (STEP: reservation_only_step tid c1 c2)
     :
@@ -181,8 +178,7 @@ Module SConfiguration.
     :
       machine_step (ThreadEvent.get_machine_event e) tid c1 c2
   .
-  Hint Constructors machine_step.
-
+  Hint Constructors machine_step : core.
   Inductive mixed_step:
     forall (e:ThreadEvent.t) (tid:Ident.t) (c1 c2:Configuration.t), Prop :=
   | mixed_step_intro
@@ -194,8 +190,7 @@ Module SConfiguration.
       (CONSISTENT: e <> ThreadEvent.failure -> Thread.consistent (Thread.mk _ st4 lc4 sc4 memory4)):
       mixed_step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
   .
-  Hint Constructors mixed_step.
-
+  Hint Constructors mixed_step : core.
   Inductive opt_machine_step:
     forall (e: MachineEvent.t) (tid: Ident.t) (c1 c2: Configuration.t), Prop :=
   | opt_machine_step_none
@@ -206,8 +201,7 @@ Module SConfiguration.
       (STEP: machine_step e tid c1 c2):
       opt_machine_step e tid c1 c2
   .
-  Hint Constructors opt_machine_step.
-
+  Hint Constructors opt_machine_step : core.
   Definition tau_machine_step := union (machine_step MachineEvent.silent).
 
   Inductive all_machine_step: forall (c1 c2:Configuration.t), Prop :=
@@ -217,8 +211,7 @@ Module SConfiguration.
     :
       all_machine_step c1 c2
   .
-  Hint Constructors all_machine_step.
-
+  Hint Constructors all_machine_step : core.
   Lemma step_future
         e tid c1 c2
         (STEP: step e tid c1 c2)
@@ -320,9 +313,9 @@ Module SConfiguration.
     (<<MEM_FUTURE: Memory.future (Configuration.memory c1) (Configuration.memory c2)>>).
   Proof.
     ginduction STEP; i.
-    - splits; auto. refl.
+    - splits; auto. refl. econs; eauto.
     -  exploit all_machine_step_future; eauto. i. des.
-       exploit IHSTEP; eauto. i. des. esplits; eauto. etrans; eauto.
+       exploit IHSTEP; eauto. i. des. esplits; eauto. etrans; eauto. etrans; eauto.
   Qed.
 
   Lemma silent_steps_tau_machine_steps es tid c1 c2
@@ -705,7 +698,7 @@ Module SConfiguration.
         { eapply CONSISTENT. ii. subst. ss. }
       }
       { clarify. destruct c1; ss.
-        rewrite IdentMap.gsident; eauto. }
+        rewrite IdentMap.gsident; eauto. econs; eauto. }
     }
     { inv STEP; ss.
       assert (BOT: (Local.promises (Thread.local e3)) = Memory.bot).
@@ -739,6 +732,7 @@ Module SConfiguration.
           }
         }
         { eapply IdentMap.add_add_eq. }
+        econs; eauto.
       }
     }
     { destruct e0; ss. inv STEP.

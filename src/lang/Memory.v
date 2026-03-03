@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 
@@ -8,10 +8,10 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
 
 Set Implicit Arguments.
 
@@ -68,8 +68,7 @@ Module Memory.
           Interval.disjoint (from1, to1) (from2, to2) /\
           (to1, to2) <> (Time.bot, Time.bot))
   .
-  Hint Constructors disjoint.
-
+  Hint Constructors disjoint : core.
   Global Program Instance disjoint_Symmetric: Symmetric disjoint.
   Next Obligation.
     inv H. econs. i. exploit DISJOINT; eauto. i. des. splits.
@@ -88,11 +87,11 @@ Module Memory.
     inv DISJOINT. exploit DISJOINT0; eauto. i. des.
     destruct (Time.eq_dec to Time.bot).
     - subst. congr.
-    - eapply x.
+    - eapply x0.
       + apply Interval.mem_ub. destruct (Cell.WF (lhs loc)).
-        exploit VOLUME; eauto. i. des; auto. inv x1. congr.
+        exploit VOLUME; eauto. i. des; auto. inv x2. congr.
       + apply Interval.mem_ub. destruct (Cell.WF (rhs loc)).
-        exploit VOLUME; eauto. i. des; auto. inv x1. congr.
+        exploit VOLUME; eauto. i. des; auto. inv x2. congr.
   Qed.
 
   Lemma disjoint_get_general
@@ -108,17 +107,16 @@ Module Memory.
     inv DISJOINT. exploit DISJOINT0; eauto. i. des.
     destruct (Time.le_lt_dec ts2 ts0).
     - destruct (Cell.WF (lhs loc)). exploit VOLUME; eauto. i. des.
-      + inv x1. inv TS12.
+      + inv x2. inv TS12.
       + eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt; eauto.
-    - eapply x.
+    - eapply x0.
       + eapply Interval.mem_ub. auto.
       + econs; auto.
   Qed.
 
   Definition bot_none (mem: t): Prop :=
     forall loc, get loc Time.bot mem = None.
-  Hint Unfold bot_none.
-
+  Hint Unfold bot_none : core.
   Definition bot: t := fun _ => Cell.bot.
 
   Lemma bot_get loc ts: get loc ts bot = None.
@@ -171,8 +169,7 @@ Module Memory.
       loc to:
       message_to Message.reserve loc to
   .
-  Hint Constructors message_to.
-
+  Hint Constructors message_to : core.
   Definition closed_timemap (times:TimeMap.t) (mem:t): Prop :=
     forall loc, exists from val released, get loc (times loc) mem = Some (from, Message.concrete val released).
 
@@ -181,8 +178,7 @@ Module Memory.
       (PLN: closed_timemap (View.pln view) mem)
       (RLX: closed_timemap (View.rlx view) mem)
   .
-  Hint Constructors closed_view.
-
+  Hint Constructors closed_view : core.
   Inductive closed_opt_view: forall (view:option View.t) (mem:t), Prop :=
   | closed_opt_view_some
       view mem
@@ -192,8 +188,7 @@ Module Memory.
       mem:
       closed_opt_view None mem
   .
-  Hint Constructors closed_opt_view.
-
+  Hint Constructors closed_opt_view : core.
   Inductive closed_message: forall (msg:Message.t) (mem:t), Prop :=
   | closed_message_concrete
       val released mem
@@ -203,13 +198,11 @@ Module Memory.
       mem:
       closed_message Message.reserve mem
   .
-  Hint Constructors closed_message.
-
+  Hint Constructors closed_message : core.
 
   Definition inhabited (mem:t): Prop :=
     forall loc, get loc Time.bot mem = Some (Time.bot, Message.elt).
-  Hint Unfold inhabited.
-
+  Hint Unfold inhabited : core.
   Inductive closed (mem:t): Prop :=
   | closed_intro
       (CLOSED: forall loc from to msg
@@ -219,8 +212,7 @@ Module Memory.
           <<MSG_CLOSED: closed_message msg mem>>)
       (INHABITED: inhabited mem)
   .
-  Hint Constructors closed.
-
+  Hint Constructors closed : core.
   Lemma closed_timemap_bot
         mem
         (INHABITED: inhabited mem):
@@ -247,7 +239,7 @@ Module Memory.
     econs; i; ss.
     unfold get, init, Cell.get, Cell.init in MSG. ss.
     apply DOMap.singleton_find_inv in MSG. des. inv MSG0.
-    splits; try econs; ss. refl.
+    splits; econs; ss; [econs|refl].
   Qed.
 
   Inductive add (mem1:t) (loc:Loc.t) (from to:Time.t) (msg:Message.t) (mem2:t): Prop :=
@@ -256,40 +248,35 @@ Module Memory.
       (ADD: Cell.add (mem1 loc) from to msg r)
       (MEM2: mem2 = LocFun.add loc r mem1)
   .
-  Hint Constructors add.
-
+  Hint Constructors add : core.
   Inductive split (mem1:t) (loc:Loc.t) (ts1 ts2 ts3:Time.t) (msg2 msg3:Message.t) (mem2:t): Prop :=
   | split_intro
       r
       (SPLIT: Cell.split (mem1 loc) ts1 ts2 ts3 msg2 msg3 r)
       (MEM2: mem2 = LocFun.add loc r mem1)
   .
-  Hint Constructors split.
-
+  Hint Constructors split : core.
   Inductive lower (mem1:t) (loc:Loc.t) (from to:Time.t) (msg1 msg2:Message.t) (mem2:t): Prop :=
   | lower_intro
       r
       (LOWER: Cell.lower (mem1 loc) from to msg1 msg2 r)
       (MEM2: mem2 = LocFun.add loc r mem1)
   .
-  Hint Constructors lower.
-
+  Hint Constructors lower : core.
   Inductive remove (mem1:t) (loc:Loc.t) (from1 to1:Time.t) (msg1:Message.t) (mem2:t): Prop :=
   | remove_intro
       r
       (REMOVE: Cell.remove (mem1 loc) from1 to1 msg1 r)
       (MEM2: mem2 = LocFun.add loc r mem1)
   .
-  Hint Constructors remove.
-
+  Hint Constructors remove : core.
   Inductive op_kind :=
   | op_kind_add
   | op_kind_split (ts3:Time.t) (msg3:Message.t)
   | op_kind_lower (msg1:Message.t)
   | op_kind_cancel
   .
-  Hint Constructors op_kind.
-
+  Hint Constructors op_kind : core.
   Inductive op_kind_match: forall (k1 k2:op_kind), Prop :=
   | op_kind_match_add:
       op_kind_match
@@ -346,8 +333,7 @@ Module Memory.
       (REMOVE: remove mem1 loc from to msg mem2):
       op mem1 loc from to msg mem2 op_kind_cancel
   .
-  Hint Constructors op.
-
+  Hint Constructors op : core.
   Inductive future_imm (mem1 mem2:t): Prop :=
   | future_imm_intro
       loc from to msg kind
@@ -355,11 +341,9 @@ Module Memory.
       (CLOSED: closed_message msg mem2)
       (TS: message_to msg loc to)
   .
-  Hint Constructors future_imm.
-
+  Hint Constructors future_imm : core.
   Definition future := rtc future_imm.
-  Hint Unfold future.
-
+  Hint Unfold future : core.
   Inductive promise
             (promises1 mem1:t)
             (loc:Loc.t) (from to:Time.t) (msg:Message.t)
@@ -393,8 +377,7 @@ Module Memory.
       (RESERVE: msg = Message.reserve):
       promise promises1 mem1 loc from to msg promises2 mem2 op_kind_cancel
   .
-  Hint Constructors promise.
-
+  Hint Constructors promise : core.
   Inductive write
             (promises1 mem1:t)
             (loc:Loc.t) (from1 to1:Time.t) (val:Const.t) (released: option View.t)
@@ -404,8 +387,7 @@ Module Memory.
       (PROMISE: promise promises1 mem1 loc from1 to1 (Message.concrete val released) promises2 mem2 kind)
       (REMOVE: remove promises2 loc from1 to1 (Message.concrete val released) promises3)
   .
-  Hint Constructors write.
-
+  Hint Constructors write : core.
 
   (* Lemmas on add, split, lower & remove *)
 
@@ -557,8 +539,7 @@ Module Memory.
     - des. subst. exploit lower_get0; eauto. i. des.
       rewrite GET1 in GET. inv GET.
       esplits; eauto.
-    - esplits; eauto.
-      refl.
+    - esplits; eauto. refl.
   Qed.
 
   Lemma remove_get1
@@ -747,6 +728,7 @@ Module Memory.
     - exploit op_get1; eauto. i. des. inv MSG_LE.
       exploit IHLE; eauto. i. des.
       esplits; eauto. etrans; eauto.
+      econs; etrans; eauto; refl.
   Qed.
 
 
@@ -1333,8 +1315,7 @@ Module Memory.
           closed_opt_view released mem2 /\
           Time.le ((View.rlx (View.unwrap released)) loc) to)
   .
-  Hint Constructors future_weak.
-
+  Hint Constructors future_weak : core.
   Lemma future_weak_closed_timemap
         times mem1 mem2
         (FUTURE: future_weak mem1 mem2)
@@ -1379,16 +1360,16 @@ Module Memory.
     closed mem2.
   Proof.
     inv FUTURE. inv CLOSED. econs; i.
-    - destruct msg; try by (splits; econs).
+    - destruct msg; try sfby (splits; econs).
       destruct (get loc to mem1) as [[f []]|] eqn:GET1.
       + exploit CLOSED0; eauto. i. des.
         exploit SOUND; eauto. i. des.
-        * rewrite MSG in *. inv x.
+        * rewrite MSG in *. inv x0.
           splits; auto. eapply future_weak_closed_message; eauto.
-        * rewrite MSG in *. inv x. splits; eauto.
+        * rewrite MSG in *. inv x0. splits; eauto.
           { econs. ss. }
           { econs. inv MSG_TS. etrans; eauto.
-            inv x3; ss; try apply LE.
+            inv x4; ss; try apply LE.
             unfold TimeMap.bot. apply Time.bot_spec. }
       + exploit COMPLETE2; eauto. i. des.
         splits; econs; eauto.
@@ -1396,11 +1377,11 @@ Module Memory.
         splits; econs; eauto.
     - ii. specialize (INHABITED loc).
       exploit SOUND; eauto. i. des.
-      + subst. exploit get_ts; try exact x. i. des.
+      + subst. exploit get_ts; try exact x0. i. des.
         * subst. eauto.
         * inv x2.
-      + exploit get_ts; try exact x. i. des.
-        * subst. inv x3. eauto.
+      + exploit get_ts; try exact x0. i. des.
+        * subst. inv x4. eauto.
         * inv x5.
   Qed.
 
@@ -1418,22 +1399,22 @@ Module Memory.
       + exploit SOUND0; eauto. i. des; subst.
         * esplits; eauto. right. splits; eauto.
           eapply future_weak_closed_opt_view; eauto.
-        * esplits; eauto.
+        * esplits; eauto. right. splits; eauto. etrans; eauto.
     - destruct (get loc to y) as [[f []]|] eqn:GET; eauto.
       exploit COMPLETE1; eauto. i. des.
       exploit SOUND0; eauto. i. des; subst.
-      + rewrite GET2 in *. inv x3. splits; eauto.
+      + rewrite GET2 in *. inv x4. splits; eauto.
         eapply future_weak_closed_opt_view; eauto.
-      + rewrite GET2 in *. inv x3. splits; eauto.
+      + rewrite GET2 in *. inv x4. splits; eauto.
         etrans; eauto.
         inv x7; ss; try apply LE.
         unfold TimeMap.bot. apply Time.bot_spec.
     - destruct (get loc to y) as [[f' []]|] eqn:GET; eauto.
       exploit COMPLETE2; eauto. i. des.
       exploit SOUND0; eauto. i. des; subst.
-      + rewrite GET2 in *. inv x3. splits; eauto.
+      + rewrite GET2 in *. inv x4. splits; eauto.
         eapply future_weak_closed_opt_view; eauto.
-      + rewrite GET2 in *. inv x3. splits; eauto.
+      + rewrite GET2 in *. inv x4. splits; eauto.
         etrans; eauto.
         inv x7; ss; try apply LE.
         unfold TimeMap.bot. apply Time.bot_spec.
@@ -1519,7 +1500,7 @@ Module Memory.
   Proof.
     inv FUTURE. exploit SOUND; eauto. i. des.
     - subst. esplits; eauto. refl.
-    - esplits; eauto.
+    - esplits; eauto. econs; eauto.
   Qed.
 
 
@@ -1714,8 +1695,7 @@ Module Memory.
       (MAX: max_concrete_timemap mem tm):
       max_concrete_view mem (View.mk tm tm)
   .
-  Hint Constructors max_concrete_view.
-
+  Hint Constructors max_concrete_view : core.
   Lemma max_concrete_view_exists
         mem
         (INHABITED: inhabited mem):
@@ -1888,7 +1868,7 @@ Module Memory.
     { eapply promise_op_promise. eauto. }
     hexploit op_future; eauto.
     { eapply promise_op. eauto. }
-    { by inv PROMISE. }
+    { sfby (inv PROMISE). }
     i. des.
     splits; auto.
     inv PROMISE.
@@ -1918,7 +1898,7 @@ Module Memory.
         * apply Interval.mem_ub. auto.
         * apply Interval.mem_ub.
           destruct (Cell.WF (mem1 loc)). exploit VOLUME; eauto. i. des; auto.
-          inv x. inv TO.
+          inv x0. inv TO.
     - splits.
       + inv DISJOINT. econs. i. revert GET1. erewrite split_o; eauto. repeat condtac; ss.
         * des. subst. i. inv GET1.
@@ -1941,19 +1921,19 @@ Module Memory.
       + ii. erewrite split_o; eauto. repeat condtac; ss; eauto.
         * des. subst. exfalso. inv DISJOINT. exploit DISJOINT0; eauto.
           { hexploit split_get0; try exact PROMISES; eauto. i. des. eauto. }
-          i. des. eapply x.
+          i. des. eapply x0.
           { inv MEM. inv SPLIT. econs. eauto. left. auto. }
           { apply Interval.mem_ub.
             destruct (Cell.WF (mem1 loc)). exploit VOLUME; eauto. i. des; auto.
-            inv x1. inv MEM. inv SPLIT. inv TS12.
+            inv x2. inv MEM. inv SPLIT. inv TS12.
           }
         * guardH o. des. subst. exfalso. inv DISJOINT. exploit DISJOINT0; eauto.
           { hexploit split_get0; try exact PROMISES; eauto. i. des. eauto. }
-          i. des. eapply x.
+          i. des. eapply x0.
           { apply Interval.mem_ub. inv MEM. inv SPLIT. etrans; eauto. }
           { apply Interval.mem_ub.
             destruct (Cell.WF (ctx loc)). exploit VOLUME; eauto. i. des; auto.
-            inv x1. inv MEM. inv SPLIT. inv TS23.
+            inv x2. inv MEM. inv SPLIT. inv TS23.
           }
     - splits.
       + inv DISJOINT. econs. i. revert GET1. erewrite lower_o; eauto. condtac; ss.
@@ -2242,7 +2222,7 @@ Module Memory.
   Proof.
     exploit remove_get0; eauto. i. des.
     exploit LE; eauto. i.
-    exploit remove_exists; try exact x. eauto.
+    exploit remove_exists; try exact x0. eauto.
   Qed.
 
   Definition nonsynch_loc (loc:Loc.t) (mem:t): Prop :=
@@ -2379,8 +2359,7 @@ Module Memory.
                    (GET2: get loc to mem2 = Some (from, msg)),
           (exists f m, get loc from mem1 = Some (f, m)))
   .
-  Hint Constructors cap.
-
+  Hint Constructors cap : core.
   Lemma cap_inv
         mem1 mem2
         loc from to msg
@@ -2401,14 +2380,14 @@ Module Memory.
     inv CAP. move GET at bottom.
     destruct (get loc to mem1) as [[]|] eqn:GET1.
     { exploit SOUND; eauto. i.
-      rewrite GET in x. inv x. auto. }
+      rewrite GET in x0. inv x0. auto. }
     right. exploit COMPLETE; eauto. i. des.
     exploit max_ts_spec; eauto. i. des. inv MAX.
     - left.
       exploit adjacent_exists; try eapply H; eauto. i. des.
       assert (LT: Time.lt from from2).
       { clear MIDDLE BACK COMPLETE GET0 H.
-        inv x1. rewrite GET0 in x. inv x.
+        inv x1. rewrite GET0 in x0. inv x0.
         exploit get_ts; try exact GET2. i. des.
         { subst. inv TS. }
         destruct (Time.le_lt_dec from2 from); auto.
@@ -2425,7 +2404,7 @@ Module Memory.
           exploit SOUND; try exact GET2. i.
           exploit get_ts; try exact GET. i. des.
           { subst. rewrite GET1 in GET0. inv GET0. }
-          exploit get_disjoint; [exact GET|exact x|..]. i. des.
+          exploit get_disjoint; [exact GET|exact x1|..]. i. des.
           { subst. rewrite GET1 in GET2. inv GET2. }
           destruct (Time.le_lt_dec to to2).
           + apply (x3 to); econs; ss. refl.
@@ -2435,28 +2414,20 @@ Module Memory.
       }
       exploit MIDDLE; try eapply x1; eauto. i.
       destruct (Time.eq_dec to from2).
-      + subst. rewrite GET in x0. inv x0. esplits; eauto.
+      + subst. rewrite GET in x2. inv x2. esplits; eauto.
       + exfalso. inv x1.
         exploit get_ts; try exact GET. i. des.
-        { subst. rewrite GET1 in x. inv x. }
-        exploit get_ts; try exact x0. i. des.
-        { subst. exploit SOUND; try exact GET3. i.
-          exploit get_disjoint; [exact GET|exact x1|..]. i. des.
-          { subst. rewrite GET1 in GET3. inv GET3. }
-          destruct (Time.le_lt_dec to to2).
-          - apply (x4 to); econs; ss. refl.
-          - apply (x4 to2); econs; ss.
-            + econs. auto.
-            + refl.
-        }
-        exploit get_disjoint; [exact GET|exact x0|..]. i. des; try congr.
+        { subst. rewrite GET1 in x0. inv x0. }
+        exploit get_ts; try exact x2. i. des.
+        { subst. timetac. }
+        exploit get_disjoint; [exact GET|exact x2|..]. i. des; try congr.
         destruct (Time.le_lt_dec to from2).
         * apply (x4 to); econs; ss. refl.
         * apply (x4 from2); econs; ss.
           { econs. auto. }
           { refl. }
     - right. inv H. do 2 (split; auto).
-      rewrite GET0 in x. inv x.
+      rewrite GET0 in x0. inv x0.
       specialize (BACK loc).
       exploit get_ts; try exact GET. i. des; try congr.
       exploit get_disjoint; [exact GET|exact BACK|..]. i. des.

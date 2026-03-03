@@ -4,30 +4,30 @@ From Paco Require Import paco.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
 
-Require Import MemoryReorder.
-Require Import MemorySplit.
-Require Import MemoryMerge.
-Require Import FulfillStep.
+Require Import prop.MemoryReorder.
+Require Import prop.MemorySplit.
+Require Import prop.MemoryMerge.
+Require Import prop.FulfillStep.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import MergeTView.
+Require Import opt.MergeTView.
 
 Set Implicit Arguments.
 
@@ -73,14 +73,24 @@ Lemma merge_write_read
 Proof.
   inv STEP. econs; eauto.
   - inv WRITE.
+    instantiate (1 := from).
     hexploit Memory.promise_op; eauto. i.
-    hexploit TViewFacts.write_future; try exact H; eauto; try apply WF0; try by viewtac. i. des.
-    hexploit Memory.promise_future; try apply PROMISE; try apply WF0; eauto; try by viewtac. i. des.
-    eapply Memory.promise_get2; eauto.
-    inv PROMISE; ss.
-  - inv WRITABLE. unfold TView.write_released. s.
-    econs; repeat (try condtac; aggrtac); (try by left; eauto).
-    + etrans; [|left; eauto]. apply WF0.
+    hexploit TViewFacts.write_future; try exact H; eauto; try apply WF0; try sfby viewtac. i. des.
+    hexploit Memory.promise_future; try apply PROMISE; try apply WF0; eauto; try sfby viewtac.
+    { econs. exact CLOSED_RELEASED. }
+    i. des.
+    inv PROMISE.
+    + exploit Memory.add_get0; eauto. i. des. exact GET0.
+    + exploit Memory.split_get0; eauto. i. des. exact GET1.
+    + exploit Memory.lower_get0; eauto. i. des. exact GET0.
+    + subst. inv RESERVE.
+  - inv WRITABLE.
+    econs; aggrtac.
+    assert (PLN_RLX: Time.le (View.pln (TView.cur (Local.tview lc0)) loc)
+                             (View.rlx (TView.cur (Local.tview lc0)) loc)).
+    { inv WF0. inv TVIEW_WF. inv CUR. apply PLN_RLX. }
+    etrans; [exact PLN_RLX|].
+    left. exact TS.
   - unfold TView.read_tview, TView.write_released, TView.write_tview. s.
     f_equal. apply TView.antisym; econs;
       repeat (try condtac; aggrtac; rewrite <- ? View.join_l; try apply WF0; eauto).
@@ -97,7 +107,8 @@ Lemma promise_promise_promise
   Local.promise_step lc0 mem0 loc from to msg2 lc2 mem2 kind.
 Proof.
   inv PROMISE1. inv PROMISE2. ss.
-  exploit MemoryMerge.promise_promise_promise; try exact PROMISE; eauto.
+  exploit MemoryMerge.promise_promise_promise; try exact PROMISE; eauto. i.
+  econs; eauto.
 Qed.
 
 Lemma to_lt_from_le
@@ -110,12 +121,20 @@ Lemma to_lt_from_le
   Time.le to1 from2.
 Proof.
   destruct (TimeFacts.le_lt_dec to1 from2); auto.
-  destruct (Cell.WF (mem loc)). exfalso. eapply DISJOINT.
+  destruct (Cell.WF (mem loc)) as [VOLUME _ DISJOINT].
+  exfalso. eapply DISJOINT.
   - apply GET1.
   - apply GET2.
   - ii. subst. eapply Time.lt_strorder. eauto.
-  - apply Interval.mem_ub. exploit VOLUME; try exact GET1; eauto. i. des; auto.
-    inv x. inv l.
+  - apply Interval.mem_ub.
+    exploit VOLUME; try exact GET1; eauto. i.
+    match goal with
+    | H: (from1, to1) = (Time.bot, Time.bot) \/ Time.lt from1 to1 |- _ =>
+        destruct H as [EQBOT|LTFROM]
+    end; auto.
+    inv EQBOT. subst.
+    exfalso. eapply Time.lt_strorder.
+    eapply TimeFacts.le_lt_lt; [apply Time.bot_spec|exact l].
   - econs.
     + apply l.
     + left. auto.
@@ -163,7 +182,7 @@ Lemma merge_split
 Proof.
   set (released1' := TView.write_released (Local.tview lc0) sc0 loc ts2 released0 ord).
   assert (REL1'_WF: View.opt_wf released1').
-  { unfold released1', TView.write_released. condtac; econs. repeat (try condtac; aggrtac; try by apply WF0). }
+  { unfold released1', TView.write_released. condtac; econs. repeat (try condtac; aggrtac; try apply WF0). }
   exploit fulfill_step_future; eauto. i. des.
   inv STEP.
   exploit MemorySplit.remove_promise_promise_remove_remove;
@@ -181,11 +200,11 @@ Proof.
   { unfold released1'. eapply TViewFacts.op_closed_released; eauto; try apply WF0.
     eapply Memory.promise_op. eauto.
   }
-  exploit Memory.promise_future; try eexact STEP1; (try by apply WF0); (try by viewtac); eauto. i. des.
-  esplits.
-  - econs; eauto.
+  do 7 eexists.
+  splits.
+  - econs; eauto. econs; eauto.
   - econs; try exact STEP2; auto.
-    + unfold Local.tview at 1 2. refl.
+    + s. refl.
     + s. inv WF0. inv WRITABLE.
       exploit Memory.remove_get0; try exact REMOVE; eauto. i. des.
       exploit PROMISES; eauto. i.
@@ -194,10 +213,9 @@ Proof.
       econs; i;
         eapply TimeFacts.le_lt_lt; try eexact TS12;
         eapply to_lt_from_le; eauto.
-  - unfold Local.tview at 1.
-    econs; try exact STEP3; auto.
+  - econs; try exact STEP3; auto.
     + etrans; eauto. unfold released1', TView.write_released. s. condtac; econs.
-      repeat (try condtac; aggrtac; try by apply WF0).
+      repeat (try condtac; aggrtac; try apply WF0).
     + s. inv WRITABLE. econs; repeat (try condtac; aggrtac; eauto).
   - s. econs; ss.
     + eapply MergeTView.write_write_tview; eauto. apply WF0.
@@ -233,19 +251,20 @@ Proof.
   exploit Local.write_step_future; eauto. i. des.
   exploit write_promise_fulfill; eauto. i. des.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit merge_split; try exact STEP2; eauto; try by viewtac.
+  exploit merge_split; try exact STEP2; eauto; try sfby viewtac.
   { eapply fulfill_step_lc_from; eauto. }
   i. des.
   exploit Local.promise_step_future; try exact STEP0; eauto. i. des.
-  exploit promise_fulfill_write_sim_memory; try eexact STEP3; eauto; try by viewtac.
+  exploit promise_fulfill_write_sim_memory; try eexact STEP3; eauto; try sfby viewtac.
   { i. destruct ord; inv ORD; inv H. }
   i. des.
-  exploit Local.write_step_future; eauto; try by viewtac. i. des.
+  exploit Local.write_step_future; eauto; try sfby viewtac. i. des.
   exploit sim_local_fulfill_bot; try eexact STEP4; try exact REL_LE; try refl; eauto.
   { inv MSG_WF0. eauto. }
   i. des.
   exploit (@fulfill_write_sim_memory lc2' sc2' mem2'); try eexact STEP_SRC; eauto. i. des.
   esplits; eauto.
+  - etrans; eauto.
   - etrans; eauto.
   - etrans; eauto. etrans; eauto.
 Qed.
@@ -274,6 +293,7 @@ Proof.
   - econs; eauto.
   - econs; eauto. inv MSG_CLOSED; ss. econs.
     eauto using Memory.promise_closed_opt_view.
+    econs; eauto.
 Qed.
 
 Lemma promise_lower_promise_split_promise_split_promise_lower
@@ -300,6 +320,7 @@ Proof.
   - econs; eauto.
   - econs; eauto. inv MSG_CLOSED; ss. econs.
     eauto using Memory.promise_closed_opt_view.
+    econs; eauto.
 Qed.
 
 Lemma reorder_promise_split_promise_split
@@ -326,6 +347,7 @@ Proof.
   - econs; eauto.
   - econs; eauto. inv MSG_CLOSED; ss. econs.
     eauto using Memory.promise_closed_opt_view.
+    econs; eauto.
 Qed.
 
 Lemma reorder_promise_add_fulfill
@@ -346,7 +368,7 @@ Lemma reorder_promise_add_fulfill
     <<STEP2: Local.promise_step lc1' mem0 loc1 from1 to1 msg1 lc2 mem1 Memory.op_kind_add>>.
 Proof.
   exploit Local.promise_step_future; try exact STEP1; eauto. i. des.
-  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try viewtac. i. des.
   inv STEP1. inv STEP2.
   exploit MemoryReorder.promise_add_remove; try exact PROMISE; eauto. i. des.
   esplits.
@@ -374,7 +396,7 @@ Lemma reorder_promise_split_fulfill
     <<STEP2: Local.promise_step lc1' mem0 loc1 from1 to1 msg1 lc2 mem1 (Memory.op_kind_split to3 msg3)>>.
 Proof.
   exploit Local.promise_step_future; try exact STEP1; eauto. i. des.
-  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try viewtac. i. des.
   inv STEP1. inv STEP2.
   exploit MemoryReorder.promise_split_remove; try exact PROMISE; eauto. i. des.
   esplits.
@@ -400,7 +422,7 @@ Lemma reorder_promise_lower_fulfill
     <<STEP2: Local.promise_step lc1' mem0 loc1 from1 to1 msg2 lc2 mem1 (Memory.op_kind_lower msg1)>>.
 Proof.
   exploit Local.promise_step_future; try exact STEP1; eauto. i. des.
-  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try exact STEP2; try exact WF2; eauto; try viewtac. i. des.
   inv STEP1. inv STEP2.
   exploit MemoryReorder.promise_lower_remove; try exact PROMISE; eauto. i. des.
   esplits.
@@ -449,7 +471,7 @@ Proof.
   exploit Local.write_step_future; eauto. i. des.
   exploit write_promise_fulfill; eauto. i. des.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit merge_split; try exact STEP2; eauto; try by viewtac.
+  exploit merge_split; try exact STEP2; eauto; try viewtac.
   { eapply fulfill_step_lc_from; eauto. }
   i. des.
   exploit promise_add_promise_split_promise_add_promise_add; try exact STEP1; try exact STEP0; eauto.
@@ -461,10 +483,10 @@ Proof.
   }
   i. des.
   exploit Local.promise_step_future; try eexact STEP5; eauto. i. des.
-  exploit reorder_promise_add_fulfill; try exact STEP6; try eexact STEP3; eauto; try by viewtac.
+  exploit reorder_promise_add_fulfill; try exact STEP6; try eexact STEP3; eauto; try sfby viewtac.
   { ii. inv H. exfalso. eapply Time.lt_strorder. eauto. }
   i. des.
-  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try sfby viewtac. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP5; eauto. i. des.
   exploit Local.write_step_future; eauto. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP8; eauto.
@@ -479,6 +501,8 @@ Proof.
   { inv MSG_CLOSED0. ss. }
   i. des.
   esplits; eauto.
+  - etrans; eauto.
+  - etrans; eauto.
   - etrans; eauto.
   - etrans; eauto. etrans; eauto.
 Qed.
@@ -507,7 +531,7 @@ Proof.
   exploit Local.write_step_future; eauto. i. des.
   exploit write_promise_fulfill; eauto. i. des.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit merge_split; try exact STEP2; eauto; try by viewtac.
+  exploit merge_split; try exact STEP2; eauto; try viewtac.
   { eapply fulfill_step_lc_from; eauto. }
   i. des.
   exploit reorder_promise_split_promise_split; try exact STEP1; try exact STEP0; eauto.
@@ -519,11 +543,11 @@ Proof.
   }
   i. des.
   exploit Local.promise_step_future; try eexact STEP5; eauto. i. des.
-  exploit reorder_promise_split_fulfill; try exact STEP6; try eexact STEP3; eauto; try by viewtac.
+  exploit reorder_promise_split_fulfill; try exact STEP6; try eexact STEP3; eauto; try sfby viewtac.
   { ii. inv H. eapply Time.lt_strorder. eauto. }
   { ii. inv H. inv STEP5. inv PROMISE. inv MEM. inv SPLIT. eapply Time.lt_strorder. eauto. }
   i. des.
-  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try sfby viewtac. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP5; eauto. i. des.
   exploit Local.write_step_future; eauto. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP8; eauto.
@@ -539,7 +563,9 @@ Proof.
   i. des.
   esplits; eauto.
   - etrans; eauto.
-  - etrans; eauto. etrans; eauto.
+  - etrans; eauto.
+  - etrans; eauto.
+  - etrans; eauto; etrans; eauto.
 Qed.
 
 Lemma merge_write_write_lower
@@ -566,7 +592,7 @@ Proof.
   exploit Local.write_step_future; eauto. i. des.
   exploit write_promise_fulfill; eauto. i. des.
   exploit Local.promise_step_future; eauto. i. des.
-  exploit merge_split; try exact STEP2; eauto; try by viewtac.
+  exploit merge_split; try exact STEP2; eauto; try viewtac.
   { eapply fulfill_step_lc_from; eauto. }
   i. des.
   exploit promise_lower_promise_split_promise_split_promise_lower; try exact STEP1; try exact STEP0; eauto.
@@ -579,10 +605,10 @@ Proof.
   i. des.
   exploit Local.promise_step_future; try eexact STEP5; eauto. i. des.
   (* start from here *)
-  exploit reorder_promise_lower_fulfill; try exact STEP6; try eexact STEP3; eauto; try by viewtac.
+  exploit reorder_promise_lower_fulfill; try exact STEP6; try eexact STEP3; eauto; try sfby viewtac.
   { ii. inv H. exfalso. eapply Time.lt_strorder. eauto. }
   i. des.
-  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try by viewtac. i. des.
+  exploit fulfill_step_future; try eexact STEP7; try exact WF3; eauto; try sfby viewtac. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP5; eauto. i. des.
   exploit Local.write_step_future; eauto. i. des.
   exploit promise_fulfill_write_sim_memory; try eexact STEP8; eauto.
@@ -597,6 +623,8 @@ Proof.
   { inv MSG_CLOSED0. ss. }
   i. des.
   esplits; eauto.
+  - etrans; eauto.
+  - etrans; eauto.
   - etrans; eauto.
   - etrans; eauto. etrans; eauto.
 Qed.
@@ -663,7 +691,7 @@ Proof.
     exploit Memory.future_closed_opt_view; try exact REL0_CLOSED; eauto. i.
     exploit Local.write_step_future; try apply STEP2; eauto. i. des.
     hexploit sim_local_write_bot; try apply STEP3;
-      try apply View.opt_None_spec; try refl; eauto; try by viewtac. i. des.
+      try apply View.opt_None_spec; try refl; eauto; try sfby viewtac. i. des.
     esplits; cycle 1; eauto; try (etrans; eauto).
   - inv STEP1.
     exploit Local.write_step_future; try apply STEP2; eauto. i. des.

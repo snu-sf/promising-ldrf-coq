@@ -1,4 +1,4 @@
-Require Import Omega.
+From Stdlib Require Import Lia.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -9,18 +9,18 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import PromiseConsistent.
-Require Import ReorderPromise.
+Require Import prop.PromiseConsistent.
+Require Import prop.ReorderPromise.
 
 Set Implicit Arguments.
 
@@ -48,7 +48,7 @@ Proof.
     esplits; cycle 1.
     + econs 2; eauto.
     + auto.
-    + omega.
+    + lia.
   }
   exploit IH; try exact A23; try refl; eauto. i. des.
   assert (CONS2: Local.promise_consistent (Thread.local e2)).
@@ -64,7 +64,7 @@ Proof.
   { esplits; cycle 1.
     - eauto.
     - econs; eauto.
-    - omega.
+    - lia.
   }
   inversion A12. exploit Thread.step_future; eauto. i. des.
   exploit reorder_nonpf_pf; eauto.
@@ -75,17 +75,17 @@ Proof.
     - eapply rtc_implies; [|exact STEPS2]. apply union_mon. apply Thread.allpf.
   }
   i. des.
-  - subst. esplits; cycle 1; eauto. omega.
+  - subst. esplits; cycle 1; eauto. lia.
   - assert (STEPS: rtcn (@Thread.all_step lang) (S n) e1 e2).
     { econs 2.
       - econs. econs. eauto.
       - eapply rtcn_imply; [|exact A0]. apply union_mon. apply Thread.allpf.
     }
     exploit IH; try exact STEPS; eauto.
-    { omega. }
+    { lia. }
     i. des. esplits; cycle 1; eauto.
     + etrans; eauto.
-    + omega.
+    + lia.
   - assert (STEPS: rtcn (@Thread.all_step lang) (S n) th1' e2).
     { econs 2.
       - econs. econs 1. eauto.
@@ -93,11 +93,11 @@ Proof.
     }
     exploit Thread.step_future; eauto. i. des.
     exploit IH; try exact STEPS; eauto.
-    { omega. }
+    { lia. }
     i. des. esplits; cycle 1.
     + econs 2; eauto.
     + etrans; eauto.
-    + omega.
+    + lia.
 Qed.
 
 Lemma steps_pf_steps
@@ -140,7 +140,7 @@ Proof.
     esplits; cycle 1.
     + econs 2; eauto.
     + auto.
-    + omega.
+    + lia.
   }
   exploit IH; try exact A23; try refl; eauto. i. des.
   assert (CONS2: Local.promise_consistent (Thread.local e2)).
@@ -156,7 +156,7 @@ Proof.
   { esplits; cycle 1.
     - eauto.
     - econs; eauto.
-    - omega.
+    - lia.
   }
   inversion A12. exploit Thread.step_future; eauto. i. des.
   exploit reorder_nonpf_pf; eauto.
@@ -167,17 +167,17 @@ Proof.
     - eapply rtc_implies; [|exact STEPS2]. i. apply tau_union. eapply tau_mon; [|eauto]. apply Thread.allpf.
   }
   i. des.
-  - subst. esplits; cycle 1; eauto. omega.
+  - subst. esplits; cycle 1; eauto. lia.
   - assert (STEPS: rtcn (@Thread.tau_step lang) (S n) e1 e2).
     { econs 2.
-      - econs. econs; eauto. unguardH EVENT1. by destruct e2', e0; des.
+      - econs. econs; eauto. unguardH EVENT1. destruct e2', e0; des; ss; eauto.
       - eapply rtcn_imply; [|exact A0]. apply tau_mon. apply Thread.allpf.
     }
     exploit IH; try exact STEPS; eauto.
-    { omega. }
+    { lia. }
     i. des. esplits; cycle 1; eauto.
     + etrans; eauto.
-    + omega.
+    + lia.
   - assert (STEPS: rtcn (@Thread.tau_step lang) (S n) th1' e2).
     { econs 2.
       - econs.
@@ -187,11 +187,11 @@ Proof.
     }
     exploit Thread.step_future; eauto. i. des.
     exploit IH; try exact STEPS; eauto.
-    { omega. }
+    { lia. }
     i. des. esplits; cycle 1.
-    + econs 2; eauto. econs; eauto. unguardH EVENT1. by destruct e2', e0; des.
+    + econs 2; eauto. econs; eauto. unguardH EVENT1. destruct e2', e0; des; ss; eauto.
     + etrans; eauto.
-    + omega.
+    + lia.
 Qed.
 
 Lemma tau_steps_pf_tau_steps
@@ -268,9 +268,12 @@ Proof.
   { dup FAILURE. inv FAILURE0; inv STEP. eauto. }
   inv H. exploit Thread.step_future; try exact USTEP; eauto. i. des.
   exploit IHSTEPS; eauto. i. des.
-  inv FAILURE0; try by inv STEP.
+  inv FAILURE0; try inv STEP.
   exploit reorder_nonpf_program; try exact USTEP; eauto.
-  { inv STEP. inv LOCAL. inv LOCAL0. ss. }
+  { repeat match goal with
+           | H: Local.program_step ThreadEvent.failure _ _ _ _ _ _ |- _ => inv H
+           | H: Local.failure_step _ |- _ => inv H
+           end; eauto. }
   i. unguard. des.
   - subst. esplits. econs 2; eauto.
   - esplits. econs 2; eauto.

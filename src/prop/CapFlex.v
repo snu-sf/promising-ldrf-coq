@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,24 +8,24 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import Pred.
-Require Import Trace.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.Pred.
+Require Import prop.Trace.
 
-Require Import MemoryProps.
-Require Import Mapping.
+Require Import prop.MemoryProps.
+Require Import prop.Mapping.
 
 Set Implicit Arguments.
 
@@ -69,7 +69,7 @@ Section CAPFLEX.
     inv CAP. move GET at bottom.
     destruct (Memory.get loc to mem1) as [[]|] eqn:GET1.
     { exploit cap_flex_le0; eauto. i.
-      rewrite GET in x. inv x. auto. }
+      rewrite GET in x0. inv x0. auto. }
     right. exploit cap_flex_complete0; eauto. i. des.
     exploit Memory.max_ts_spec; eauto. i. des. inv MAX.
     - left.
@@ -77,7 +77,7 @@ Section CAPFLEX.
       assert (LT: Time.lt from from2).
       { clear cap_flex_middle0 cap_flex_back0 cap_flex_complete0 GET0 H.
         (* clear MIDDLE BACK COMPLETE GET0 H. *)
-        inv x1. rewrite GET0 in x. inv x.
+        inv x1. rewrite GET0 in x0. inv x0.
         exploit Memory.get_ts; try exact GET2. i. des.
         { subst. inv TS. }
         destruct (Time.le_lt_dec from2 from); auto.
@@ -94,7 +94,7 @@ Section CAPFLEX.
           exploit cap_flex_le0; try exact GET2. i.
           exploit Memory.get_ts; try exact GET. i. des.
           { subst. rewrite GET1 in GET0. inv GET0. }
-          exploit Memory.get_disjoint; [exact GET|exact x|..]. i. des.
+          exploit Memory.get_disjoint; [exact GET|exact x1|..]. i. des.
           { subst. rewrite GET1 in GET2. inv GET2. }
           destruct (Time.le_lt_dec to to2).
           + apply (x3 to); econs; ss. refl.
@@ -104,28 +104,20 @@ Section CAPFLEX.
       }
       exploit cap_flex_middle0; try eapply x1; eauto. i.
       destruct (Time.eq_dec to from2).
-      + subst. rewrite GET in x0. inv x0. esplits; eauto.
+      + subst. rewrite GET in x2. inv x2. esplits; eauto.
       + exfalso. inv x1.
         exploit Memory.get_ts; try exact GET. i. des.
-        { subst. rewrite GET1 in x. inv x. }
-        exploit Memory.get_ts; try exact x0. i. des.
-        { subst. exploit cap_flex_le0; try exact GET3. i.
-          exploit Memory.get_disjoint; [exact GET|exact x1|..]. i. des.
-          { subst. rewrite GET1 in GET3. inv GET3. }
-          destruct (Time.le_lt_dec to to2).
-          - apply (x4 to); econs; ss. refl.
-          - apply (x4 to2); econs; ss.
-            + econs. auto.
-            + refl.
-        }
-        exploit Memory.get_disjoint; [exact GET|exact x0|..]. i. des; try congr.
+        { subst. rewrite GET1 in x0. inv x0. }
+        exploit Memory.get_ts; try exact x2. i. des.
+        { subst. timetac. }
+        exploit Memory.get_disjoint; [exact GET|exact x2|..]. i. des; try congr.
         destruct (Time.le_lt_dec to from2).
         * apply (x4 to); econs; ss. refl.
         * apply (x4 from2); econs; ss.
           { econs. auto. }
           { refl. }
     - right. inv H. do 2 (split; auto).
-      rewrite GET0 in x. inv x.
+      rewrite GET0 in x0. inv x0.
       specialize (cap_flex_back0 loc).
       exploit Memory.get_ts; try exact GET. i. des; try congr.
       exploit Memory.get_disjoint; [exact GET|exact cap_flex_back0|..]. i. des.
@@ -299,7 +291,7 @@ Section CAPFLEX.
             destruct (Time.le_lt_dec to ts).
             { exploit LEAST; eauto. i.
               eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt.
-              { eapply x. }
+              { eapply x0. }
               eapply TimeFacts.le_lt_lt.
               { eapply TS2. }
               { eapply memory_get_ts_strong in GET. des; clarify; ss.
@@ -308,7 +300,7 @@ Section CAPFLEX.
                 - eauto. } }
             { exploit GREATEST; eauto. i.
               eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt.
-              { eapply x. }
+              { eapply x0. }
               { eauto. } }
         + eapply TimeFacts.lt_le_lt; eauto.
         + i. econs; eauto. econs; eauto.
@@ -431,7 +423,8 @@ Section CAPFLEX.
       map_ident_concrete f mem0.
   Proof.
     ii. inv CONCRETE. eapply Memory.max_concrete_ts_spec in GET; eauto.
-    des. eapply MAP; eauto.
+    des. eapply (cap_flex_map_ident MAP).
+    etrans; eauto.
   Qed.
 
   Lemma concrete_messages_le_cap_flex_memory_map
@@ -451,7 +444,8 @@ Section CAPFLEX.
   Proof.
     assert (IDENT: map_ident_concrete f mem0).
     { ii. inv CONCRETE0. eapply Memory.max_concrete_ts_spec in GET; eauto.
-      des. eapply MAP; eauto. }
+      des. eapply (cap_flex_map_ident MAP).
+      etrans; eauto. }
     econs.
     { i. eapply (@cap_flex_inv mem0 cap0 tm0) in GET; eauto. des; eauto.
       destruct msg as [val released|]; auto. right.
@@ -488,8 +482,14 @@ Section CAPFLEX.
         eapply concrete_messages_le_concrete_promised_le; eauto.
         eapply memory_le_concrete_messages_le; eauto.
         eapply cap_flex_le; eauto. }
-      { esplits; eauto. econs. }
-      { esplits; eauto. econs. }
+      { split.
+        - econs.
+        - split; econs.
+      }
+      { split.
+        - econs.
+        - split; econs.
+      }
     }
     { ii. specialize (INHABITED loc).
       eapply cap_flex_le in INHABITED; eauto.

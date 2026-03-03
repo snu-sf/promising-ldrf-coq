@@ -7,14 +7,21 @@ Proceedings of the 42nd ACM SIGPLAN Conference on Programming Language Design an
 Please visit the [project website](https://sf.snu.ac.kr/promising-ldrf/) for more information.
 
 ## Build
-- Requirement: opam (>=2.0.0), Coq 8.13.1 
-- Install dependencies with opam
+
+Requirements: opam (>=2.0.0), OCaml 5.x, Rocq 9.0+, dune (>=3.21)
+
+1. Create a local opam switch and install dependencies
 ```
-./configure
+opam switch create . ocaml-base-compiler.5.4.0 --no-install
+eval $(opam env)
+opam repo add rocq-released https://rocq-prover.org/opam/released
+opam pin add -y rocq-promising-ldrf . --no-action
+opam install -y --deps-only rocq-promising-ldrf
 ```
-- Build the project
+
+2. Build the project
 ```
-make build -j
+dune build
 ```
 
 ## The Model & Results Updated from PS 2.0

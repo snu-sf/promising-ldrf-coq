@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,29 +8,29 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import PromiseConsistent.
-Require Import Pred.
-Require Import Trace.
-Require Import JoinedView.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.PromiseConsistent.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import prop.JoinedView.
 
-Require Import MemoryProps.
+Require Import prop.MemoryProps.
 
-Require Import Single.
-Require Import PFStep.
-Require Import LocalDRFPF.
+Require Import prop.Single.
+Require Import ldrfpf.PFStep.
+Require Import ldrfpf.LocalDRFPF.
 
 Set Implicit Arguments.
 
@@ -47,8 +47,7 @@ Section NOTRELEASED.
       not_released_pln: not_released_timemap (View.pln vw);
       not_released_rlx: not_released_timemap (View.rlx vw);
     }.
-  Hint Constructors not_released_view.
-
+  Hint Constructors not_released_view : core.
   Inductive not_released_opt_view: option View.t -> Prop :=
   | not_released_opt_view_some
       vw
@@ -59,8 +58,7 @@ Section NOTRELEASED.
     :
       not_released_opt_view None
   .
-  Hint Constructors not_released_opt_view.
-
+  Hint Constructors not_released_opt_view : core.
   Inductive not_released_message: Message.t -> Prop :=
   | not_released_message_concrete
       val released
@@ -71,16 +69,14 @@ Section NOTRELEASED.
     :
       not_released_message Message.reserve
   .
-  Hint Constructors not_released_message.
-
+  Hint Constructors not_released_message : core.
   Record not_released_tview (vw: TView.t): Prop :=
     {
       not_released_rel: forall loc0, not_released_view ((TView.rel vw) loc0);
       not_released_cur: not_released_view (TView.cur vw);
       not_released_acq: not_released_view (TView.acq vw);
     }.
-  Hint Constructors not_released_tview.
-
+  Hint Constructors not_released_tview : core.
   Lemma not_released_timemap_bot
     :
       not_released_timemap TimeMap.bot.

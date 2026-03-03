@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -9,21 +9,21 @@ From PromisingLib Require Import Loc.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import MemoryDomain.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.MemoryDomain.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import Cover.
+Require Import prop.Cover.
 
-Require Import SimMemory.
+Require Import opt.SimMemory.
 
 Set Implicit Arguments.
 
@@ -112,7 +112,7 @@ Module SimPromises.
   Proof.
     inv PROMISE_TGT.
     - exploit (@Memory.add_exists mem1_src loc from to msg);
-        try by inv MEM; inv ADD.
+        try sfby inv MEM; inv ADD.
       { eapply covered_disjoint.
         - apply SIM1.
         - inv MEM. inv ADD. auto. }
@@ -156,7 +156,7 @@ Module SimPromises.
           ss. des. subst. exploit LE; eauto. i.
           inv x1. inv ADD. exfalso.
           eapply DISJOINT; eauto; econs; eauto; try refl. ss.
-          exploit Memory.get_ts; try eapply x. i. des; ss.
+          exploit Memory.get_ts; try eapply x3. i. des; ss.
           subst. inv TO.
         * i. inv INV1. exploit SOUND; eauto. i.
           erewrite Memory.add_o; eauto. erewrite (@Memory.add_o promises2); eauto.
@@ -166,23 +166,80 @@ Module SimPromises.
           erewrite Memory.add_o; eauto. erewrite (@Memory.add_o promises2_tgt); eauto.
           condtac; ss. inv INV1. eapply COMPLETE; eauto.
     - exploit Memory.split_get0; try exact PROMISES; eauto. i. des.
-      exploit (@Memory.split_exists promises1_src loc from to ts3 msg (none_if loc ts3 pview msg3));
-        try by inv PROMISES; inv SPLIT.
-      { apply INV1. eauto. }
-      i. des.
-      exploit Memory.split_exists_le; try apply LE1_SRC; eauto. i. des.
-      exploit sim_memory_split; try apply SIM1; try refl; eauto. i.
+      subst msg msg3.
+      assert (GET_SRC_TS3:
+                Memory.get loc ts3 promises1_src =
+                Some (from, none_if loc ts3 pview (Message.concrete val' released'))).
+      { inv INV1. eapply LE. eauto. }
+      assert (TS12_SRC: Time.lt from to).
+      { inv PROMISES. inv SPLIT. exact TS12. }
+      assert (TS23_SRC: Time.lt to ts3).
+      { inv PROMISES. inv SPLIT. exact TS23. }
+      assert (MSG_WF_SRC: Message.wf (Message.concrete val'0 released'0)).
+      { inv PROMISES. inv SPLIT. eauto. }
+      assert (EX_SPLIT_SRC:
+                exists promises2_src,
+                  Memory.split promises1_src loc from to ts3
+                    (Message.concrete val'0 released'0)
+                    (none_if loc ts3 pview (Message.concrete val' released'))
+                    promises2_src).
+      { eapply Memory.split_exists.
+        - exact GET_SRC_TS3.
+        - exact TS12_SRC.
+        - exact TS23_SRC.
+        - exact MSG_WF_SRC.
+      }
+      destruct EX_SPLIT_SRC as [promises2_src SPLIT_PROMISES_SRC].
+      edestruct (Memory.split_exists_le
+                   (promises1:=promises1_src) (mem1:=mem1_src)
+                   (loc:=loc) (ts1:=from) (ts2:=to) (ts3:=ts3)
+                   (msg2:=Message.concrete val'0 released'0)
+                   (msg3:=none_if loc ts3 pview (Message.concrete val' released'))
+                   (promises2:=promises2_src)
+                   LE1_SRC SPLIT_PROMISES_SRC)
+        as [mem2 SPLIT_MEM_SRC].
+      assert (SIM_MSG_SPLIT:
+                sim_message
+                  (Message.concrete val'0 released'0)
+                  (Message.concrete val'0 released'0)).
+      { econs. refl. }
+      pose proof (sim_memory_split
+                    (mem1_src:=mem1_src) (mem1_tgt:=mem1_tgt)
+                    (msg2_src:=Message.concrete val'0 released'0)
+                    (msg3_src:=none_if loc ts3 pview (Message.concrete val' released'))
+                    (msg2_tgt:=Message.concrete val'0 released'0)
+                    (msg3_tgt:=Message.concrete val' released')
+                    SIM_MSG_SPLIT SPLIT_MEM_SRC MEM SIM1) as SIM2.
       esplits; eauto.
-      + unfold none_if. destruct msg; ss.
-        unfold none_if_released. condtac; ss.
-        * inv INV1. exploit PVIEW; eauto. i. des.
-          hexploit Memory.split_get0; try exact PROMISES; eauto. congr.
-        * subst. econs 2; eauto. ss. eauto.
+      + unfold none_if.
+        ss. unfold none_if_released.
+        destruct (mem loc to pview) eqn:MEMLOC; ss.
+        * exfalso. inv INV1.
+          exploit (PVIEW loc to); [exact MEMLOC|]. i. des.
+          repeat match goal with
+                 | HGET: Memory.get loc to promises1_tgt = Some _ |- _ =>
+                     rewrite GET in HGET; inv HGET
+                 end.
+        * eapply Memory.promise_split
+            with (ts3 := ts3)
+                 (msg3 := none_if loc ts3 pview (Message.concrete val' released')).
+          { exact SPLIT_PROMISES_SRC. }
+          { exact SPLIT_MEM_SRC. }
+          { unfold none_if, none_if_released. exact TS. }
+          { exists val'0, released'0.
+            unfold none_if, none_if_released. ss. }
+          { destruct (mem loc ts3 pview) eqn:MEMLOC3.
+            - exists val', None.
+              unfold none_if, none_if_released. rewrite MEMLOC3. ss.
+            - exists val', released'.
+              unfold none_if, none_if_released. rewrite MEMLOC3. ss.
+          }
       + econs.
         * ii. revert LHS.
-          erewrite Memory.split_o; eauto. erewrite (@Memory.split_o mem2); try exact x0.
+          erewrite Memory.split_o; eauto.
+          erewrite (@Memory.split_o promises2_src); try exact SPLIT_PROMISES_SRC.
           repeat condtac; ss.
-          { i. des. inv LHS. none_if_tac.
+          { i. des. inv LHS. try none_if_tac.
             inv INV1. exploit PVIEW; eauto. i. des.
             exploit Memory.split_get0; try exact PROMISES; eauto. congr. }
           { guardH o. i. des. inv LHS. ss. }
@@ -190,8 +247,9 @@ Module SimPromises.
         * i. inv INV1. exploit PVIEW; eauto. i. des.
           erewrite Memory.split_o; eauto. repeat condtac; eauto.
         * i. inv INV1. exploit SOUND; eauto. i.
-          erewrite Memory.split_o; eauto. erewrite (@Memory.split_o mem2); eauto.
-          exploit Memory.split_get0; try exact x0; eauto. i. des.
+          erewrite Memory.split_o; eauto.
+          erewrite (@Memory.split_o promises2_src); try exact SPLIT_PROMISES_SRC.
+          exploit Memory.split_get0; try exact SPLIT_PROMISES_SRC; eauto. i. des.
           repeat condtac; ss.
           { des. subst. congr. }
           { guardH o. des. subst. congr. }
@@ -200,14 +258,24 @@ Module SimPromises.
           erewrite Memory.split_o; eauto. erewrite (@Memory.split_o promises2_tgt); eauto.
           repeat condtac; ss. inv INV1. eapply COMPLETE; eauto.
     - exploit Memory.lower_get0; try exact PROMISES; eauto. i. des.
-      exploit (@Memory.lower_exists promises1_src loc from to (none_if loc to pview msg0) (none_if loc to pview msg));
-        try by inv MEM; inv LOWER.
+      assert (TS_SRC: Time.lt from to).
+      { inv PROMISES. inv LOWER.
+        match goal with
+        | HLT: Time.lt from to |- _ => exact HLT
+        end. }
+      exploit (@Memory.lower_exists promises1_src loc from to (none_if loc to pview msg0) (none_if loc to pview msg)).
       { apply INV1. eauto. }
-      { none_if_tac; econs; ss.
-        inv MEM. inv LOWER. inv MSG_WF. ss. }
-      { none_if_tac; destruct msg0; ss.
+      { exact TS_SRC. }
+      { unfold none_if. destruct msg.
+        - unfold none_if_released. destruct (mem loc to pview).
+          + econs. econs.
+          + inv MEM. inv LOWER. assumption.
+        - econs. }
+      { destruct msg0; ss.
+        unfold none_if, none_if_released.
+        destruct (mem loc to pview); ss.
         - inv MEM. inv LOWER. inv MSG_LE. econs. refl.
-        - inv PROMISES. inv MSG_LE. }
+        - inv MEM. inv LOWER. destruct msg; ss. }
       i. des.
       exploit Memory.lower_exists_le; try apply LE1_SRC; eauto. i. des.
       exploit sim_memory_lower; try exact SIM1; try exact x1; try exact x2; eauto.
@@ -224,7 +292,8 @@ Module SimPromises.
           { apply INV1. }
         * i. inv INV1. exploit PVIEW; eauto. i. des.
           erewrite Memory.lower_o; eauto. condtac; eauto.
-          des. ss. subst. rewrite GET in x. inv x.
+          des. ss. subst.
+          rewrite GET in x3. inv x3.
           inv MSG_LE. esplits; eauto.
         * i. inv INV1. exploit SOUND; eauto. i.
           erewrite Memory.lower_o; eauto. erewrite (@Memory.lower_o mem2); eauto.
@@ -243,21 +312,24 @@ Module SimPromises.
       { inv INV1. exploit LE; eauto. }
       i. des.
       exploit sim_memory_remove; try exact SIM1; eauto. i.
-      esplits; try exact x2; eauto.
-      inv INV1. econs; ii.
-      + erewrite Memory.remove_o in LHS; eauto.
-        erewrite Memory.remove_o; eauto.
-        condtac; ss. eauto.
-      + exploit PVIEW; eauto. i. des.
-        erewrite Memory.remove_o; eauto. condtac; ss; eauto.
-        des. subst. congr.
-      + exploit SOUND; eauto. i. des. split.
-        * erewrite Memory.remove_o; eauto. condtac; ss; eauto.
-        * erewrite Memory.remove_o; eauto. condtac; ss; eauto.
+      esplits.
+      { ss. econs 4; eauto. }
+      { inv INV1. econs.
+        - unfold mem_le_transf in *. ii.
+          erewrite Memory.remove_o in LHS; eauto.
+          erewrite Memory.remove_o; eauto.
+          condtac; ss. eauto.
+        - ii. exploit PVIEW; eauto. i. des.
+          erewrite Memory.remove_o; eauto. condtac; ss; eauto.
           des. subst. congr.
-      + erewrite Memory.remove_o in SRC; eauto.
-        erewrite Memory.remove_o in TGT; eauto.
-        des_ifs. eauto.
+        - ii. exploit SOUND; eauto. i. des. split.
+          + erewrite Memory.remove_o; eauto. condtac; ss; eauto.
+          + erewrite Memory.remove_o; eauto. condtac; ss; eauto.
+            des. subst. congr.
+        - ii. erewrite Memory.remove_o in SRC; eauto.
+          erewrite Memory.remove_o in TGT; eauto.
+          des_ifs. eauto. }
+      { exact x2. }
   Qed.
 
   Lemma promise_bot
@@ -434,8 +506,8 @@ Module SimPromises.
       + inv SEM. exploit LE; eauto. s. i. congr.
       + inv SEM. exploit LE; eauto. s. i. congr.
     - destruct (Memory.get loc ts promises_src) as [[? []]|] eqn:Y.
-      + inv SEM. exploit COMPLETE; eauto. i. inv x.
-      + inv SEM. exploit COMPLETE; eauto. i. inv x.
+      + inv SEM. exploit COMPLETE; eauto. i. inv x0.
+      + inv SEM. exploit COMPLETE; eauto. i. inv x0.
       + ss.
   Qed.
 End SimPromises.

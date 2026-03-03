@@ -4,30 +4,30 @@ From Paco Require Import paco.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
 
-Require Import FulfillStep.
+Require Import prop.FulfillStep.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import ReorderStep.
-Require Import ProgressStep.
+Require Import opt.ReorderStep.
+Require Import opt.ProgressStep.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -120,7 +120,7 @@ Proof.
     try (inv STATE; inv INSTR; inv REORDER); ss.
   - (* promise *)
     exploit Local.promise_step_future; eauto. i. des.
-    exploit sim_local_promise; try exact LOCAL0; (try by etrans; eauto); eauto. i. des.
+    exploit sim_local_promise; try exact LOCAL0; (try sfby etrans; eauto); eauto. i. des.
     exploit reorder_fulfill_promise; try exact FULFILL; try exact STEP_SRC; eauto. i. des.
     exploit Local.promise_step_future; eauto. i. des.
     esplits.
@@ -133,10 +133,10 @@ Proof.
     + right. econs; eauto.
       eapply Memory.future_closed_timemap; eauto.
   - (* load *)
-    exploit sim_local_read; try exact LOCAL0; (try by etrans; eauto); eauto; try refl. i. des.
+    exploit sim_local_read; try exact LOCAL0; (try sfby etrans; eauto); eauto; try refl. i. des.
     exploit reorder_fulfill_read; try exact FULFILL; try exact STEP_SRC; eauto. i. des.
     exploit Local.read_step_future; try exact STEP1; eauto. i. des.
-    exploit fulfill_write_sim_memory; eauto; try by viewtac. i. des.
+    exploit fulfill_write_sim_memory; eauto; try sfby viewtac. i. des.
     esplits.
     + ss.
     + econs 2; eauto. econs.
@@ -152,10 +152,10 @@ Proof.
     + etrans; eauto.
     + left. eapply paco9_mon; [apply sim_stmts_nil|]; ss.
   - (* store *)
-    hexploit sim_local_write_bot; try exact LOCAL1; eauto; try refl; try by viewtac. i. des.
-    hexploit reorder_fulfill_write_sim_memory; try exact FULFILL; try exact STEP_SRC; eauto; try by viewtac. i. des.
-    exploit Local.write_step_future; try exact STEP1; eauto; try by viewtac. i. des.
-    exploit fulfill_write_sim_memory; eauto; try by viewtac. i. des.
+    hexploit sim_local_write_bot; try exact LOCAL1; eauto; try refl; try viewtac. i. des.
+    hexploit reorder_fulfill_write_sim_memory; try exact FULFILL; try exact STEP_SRC; eauto; try viewtac. i. des.
+    exploit Local.write_step_future; try exact STEP1; eauto; try viewtac. i. des.
+    exploit fulfill_write_sim_memory; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; eauto. econs.
@@ -175,9 +175,9 @@ Proof.
   pcofix CIH. i. pfold. ii. ss. splits; ss; ii.
   - inv TERMINAL_TGT. inv PR; ss.
   - exploit sim_store_mon; eauto. i.
-    inversion x0. subst.
+    inversion x8. subst.
     exploit (progress_program_step_non_update rs i2 nil); eauto.
-    { inv x0. inv REORDER0; ss. }
+    { inv x8. inv REORDER0; ss. }
     i. des.
     destruct th2. exploit sim_store_step; eauto.
     { econs 2. eauto. }
@@ -198,14 +198,14 @@ Proof.
         inv STEP_SRC; eauto. econs 2; eauto. econs; eauto.
         { econs. eauto. }
         { etrans; eauto.
-          destruct e; by inv STEP; inv STATE; inv INSTR; inv REORDER. }
+          destruct e; sfby inv STEP; inv STATE; inv INSTR; inv REORDER. }
       * right.
         esplits; [|eauto].
         etrans; eauto. etrans; [|eauto].
         inv STEP_SRC; eauto. econs 2; eauto. econs; eauto.
         { econs. eauto. }
         { etrans; eauto.
-          destruct e; by inv STEP; inv STATE; inv INSTR; inv REORDER. }
+          destruct e; sfby inv STEP; inv STATE; inv INSTR; inv REORDER. }
     + inv SIM. inv STEP; inv STATE.
   - exploit sim_store_mon; eauto. i. des.
     exploit sim_store_step; eauto. i. des; eauto.

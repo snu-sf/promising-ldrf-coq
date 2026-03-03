@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -8,27 +8,27 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
-Require Import Behavior.
-Require Import Cover.
-Require Import Pred.
-Require Import Trace.
-Require Import JoinedView.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
+Require Import lang.Behavior.
+Require Import prop.Cover.
+Require Import prop.Pred.
+Require Import prop.Trace.
+Require Import prop.JoinedView.
 
-Require Import MemoryProps.
-Require Import OrderedTimes.
+Require Import prop.MemoryProps.
+Require Import prop.OrderedTimes.
 
-Require Import PFStep.
+Require Import ldrfpf.PFStep.
 
 Set Implicit Arguments.
 
@@ -54,9 +54,10 @@ Lemma reserve_future_memory_steps
 .
 Proof.
   ginduction FUTURE.
-  { i. exists []. splits; eauto. econs; eauto. }
+  { i. exists []. splits; eauto. econs; eauto. econs; eauto. }
   { i. exploit IHFUTURE; eauto. i. des. esplits.
-    { econs; eauto. econs; eauto. econs; eauto. }
+    { econs; eauto. econs; eauto. econs; eauto.
+      econs; eauto. econs; eauto. }
     { econs; ss. }
   }
 Qed.
@@ -144,8 +145,7 @@ Section SIM.
         ThreadEvent.failure
         ThreadEvent.failure
   .
-  Hint Constructors sim_event.
-
+  Hint Constructors sim_event : core.
   Global Program Instance sim_event_Equivalence: Equivalence sim_event.
   Next Obligation.
   Proof. ii. destruct x; econs. auto. Qed.
@@ -188,8 +188,7 @@ Section SIM.
     :
       sim_trace ((th_src, e)::tl_src) e_tgt
   .
-  Hint Constructors sim_trace.
-
+  Hint Constructors sim_trace : core.
   Lemma sim_event_racy_event e_src e_tgt
         (RACY: racy_event e_tgt)
         (EVENT: sim_event e_src e_tgt)
@@ -304,8 +303,7 @@ Section SIM.
     :
       sim_traces (hd_src ++ tl_src) tl_tgt
   .
-  Hint Constructors sim_traces.
-
+  Hint Constructors sim_traces : core.
   Lemma sim_traces_sim_event_exists (tr_src tr_tgt: Trace.t) th_tgt e_tgt
         (TRACE: sim_traces tr_src tr_tgt)
         (IN: List.In (th_tgt, e_tgt) tr_tgt)
@@ -409,8 +407,7 @@ Section SIM.
     :
       sim_memory_content F extra loc ts (Some (from, Message.reserve)) None
   .
-  Hint Constructors sim_memory_content.
-
+  Hint Constructors sim_memory_content : core.
   Record sim_memory
          (F: Loc.t -> Time.t -> Prop)
          (extra: Loc.t -> Time.t -> Time.t -> Prop)
@@ -630,9 +627,9 @@ Section SIM.
       to0 = to1.
   Proof.
     set (MEM0:=(sim_memory_contents MEM) loc to0).
-    inv MEM0; try by (exfalso; eapply NEXTRA; eauto).
+    inv MEM0; try (exfalso; eapply NEXTRA; eauto).
     set (MEM1:=(sim_memory_contents MEM) loc to1).
-    inv MEM1; try by (exfalso; eapply NEXTRA; eauto). clarify.
+    inv MEM1; try (exfalso; eapply NEXTRA; eauto). clarify.
     apply (sim_memory_wf MEM) in EXTRA0. des.
     exploit UNIQUE; eauto. i. subst.
     apply (sim_memory_wf MEM) in EXTRA1. des.
@@ -744,8 +741,7 @@ Section SIM.
     :
       sim_promise_content F extra loc ts (Some (from, Message.reserve)) None
   .
-  Hint Constructors sim_promise_content.
-
+  Hint Constructors sim_promise_content : core.
   Record sim_promise
          (self: Loc.t -> Time.t -> Prop)
          (extra: Loc.t -> Time.t -> Time.t -> Prop)
@@ -862,8 +858,7 @@ Section SIM.
     :
       sim_promise_content_strong F extra extra_all loc ts (Some (from, Message.reserve)) None
   .
-  Hint Constructors sim_promise_content_strong.
-
+  Hint Constructors sim_promise_content_strong : core.
   Lemma sim_promise_content_strong_sim_promise_content
         loc ts F extra get0 get1 extra_all
         (SIM: sim_promise_content_strong F extra extra_all loc ts  get0 get1)
@@ -969,7 +964,7 @@ Section SIM.
     ii. set (PROM:= (sim_promise_contents SIM) loc ts).
     destruct (classic (List.In (loc,ts) l')).
     - right. splits; auto.
-    - left. red. inv PROM; try by (econs; eauto).
+    - left. red. inv PROM; try sfby (econs; eauto).
       + apply NNPP. ii. exploit FIN; eauto. i.
         hexploit (proj1 (@COMPLETE (loc, ts))); auto.
         splits; auto. ii. rewrite H1 in *. rewrite H2 in *. auto.
@@ -1089,7 +1084,7 @@ Section SIM.
         { eapply promise_memory_le; eauto. }
         intros [prom_src'' ADDPROM].
         assert (ADD: Memory.promise prom_src' mem_src' loc from_src' ts Message.reserve prom_src'' mem_src'' Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto.  i. clarify. }
         right. exists prom_src'', mem_src''. splits; eauto.
         { econs; eauto. econs; eauto. econs; eauto. }
         { econs; [|apply MEM]. i.
@@ -1139,7 +1134,7 @@ Section SIM.
         { eapply promise_memory_le; eauto. }
         intros [prom_src'' ADDPROM].
         assert (ADD: Memory.promise prom_src' mem_src' loc from_tgt ts Message.reserve prom_src'' mem_src'' Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto. i. clarify. }
         right. exists prom_src'', mem_src''. splits; eauto.
         { econs; eauto. econs; eauto. econs; eauto. }
         { econs; [|apply MEM]. i.
@@ -1217,7 +1212,7 @@ Section SIM.
         { eapply promise_memory_le; eauto. }
         intros [prom_src'' ADDPROM].
         assert (ADD: Memory.promise prom_src' mem_src' loc from_src' ts Message.reserve prom_src'' mem_src'' Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto. i. clarify. }
         right. exists prom_src'', mem_src''. splits; eauto.
         { econs; eauto. econs; eauto. econs; eauto. }
         { econs; [|apply MEM]. i.
@@ -1267,7 +1262,7 @@ Section SIM.
         { eapply promise_memory_le; eauto. }
         intros [prom_src'' ADDPROM].
         assert (ADD: Memory.promise prom_src' mem_src' loc from_tgt ts Message.reserve prom_src'' mem_src'' Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto. i. clarify. }
         right. exists prom_src'', mem_src''. splits; eauto.
         { econs; eauto. econs; eauto. econs; eauto. }
         { econs; [|apply MEM]. i.
@@ -1313,8 +1308,7 @@ Section SIM.
     :
       sim_local self extra (Local.mk tvw prom_src) (Local.mk tvw prom_tgt)
   .
-  Hint Constructors sim_local.
-
+  Hint Constructors sim_local : core.
   Lemma sim_local_tview_le self extra lc_src lc_tgt
         (LOCAL: sim_local self extra lc_src lc_tgt)
     :
@@ -1364,7 +1358,8 @@ Section SIM.
       { symmetry. eapply H0. } i. des. inv MSG_CLOSED. inv MSG_WF.
       inv MEMTGT. hexploit CLOSED1.
       { eapply GET. } i. des. inv MSG_CLOSED. inv MSG_WF.
-      esplits; eauto. }
+      esplits; eauto.
+      econs; eauto. }
     { exfalso. destruct PROM; auto.
       set (PROM:= (sim_promise_contents PROMS) loc to). inv PROM; ss.
       symmetry in H3. eapply CONSISTENT in H3. ss.
@@ -1460,14 +1455,15 @@ Section SIM.
 
       assert (CLOSEDMSG: Memory.closed_message msg mem_src').
       { destruct msg; auto.
-        eapply semi_closed_message_add; eauto. }
+        eapply semi_closed_message_add; eauto.
+        econs; eauto. }
 
       exists prom_src', mem_src'. splits; auto.
       + econs.
         { ii. set (MEM1:= (sim_memory_contents MEM) loc0 ts).
           erewrite (@Memory.add_o mem_src'); eauto.
           erewrite (@Memory.add_o mem_tgt'); eauto.
-          des_ifs; try by (ss; des; clarify).
+          des_ifs; try sfby (ss; des; clarify).
           * econs; eauto.
             { ii. ss. des; clarify; eauto. }
             { ii. ss. des; clarify; eauto. }
@@ -1510,7 +1506,7 @@ Section SIM.
         { ii. set (MEM1:=(sim_memory_contents MEM) loc0 ts).
           erewrite (@Memory.split_o mem_src'); eauto.
           erewrite (@Memory.split_o mem_tgt'); eauto.
-          des_ifs; try by (ss; des; clarify).
+          des_ifs; try (ss; des; clarify).
           { ss. des; clarify. econs; eauto.
             * refl.
             * i. ss. }
@@ -1548,7 +1544,8 @@ Section SIM.
 
       assert (CLOSEDMSG: Memory.closed_message msg mem_src').
       { destruct msg; auto.
-        eapply semi_closed_message_lower; eauto. }
+        eapply semi_closed_message_lower; eauto.
+        econs; eauto. }
 
       exists prom_src', mem_src'. splits; auto.
       + econs.
@@ -1588,7 +1585,7 @@ Section SIM.
         { ii. set (MEM1:=(sim_memory_contents MEM) loc0 ts).
           erewrite (@Memory.remove_o mem_src'); eauto.
           erewrite (@Memory.remove_o mem_tgt'); eauto.
-          des_ifs; try by (des; ss; clarify).
+          des_ifs; try sfby (des; ss; clarify).
           * ss. des; clarify. econs; eauto. }
         { apply MEM. }
       + econs.
@@ -1600,6 +1597,7 @@ Section SIM.
         { i. hexploit (sim_promise_extra PROMISE); eauto. i. des.
           esplits; eauto. erewrite (@Memory.remove_o prom_src'); eauto. des_ifs.
           ss. des; clarify. exfalso. eapply NLOC. eapply PROMSWF; eauto. right. eauto. }
+      + econs; eauto.
   Qed.
 
 
@@ -1700,6 +1698,7 @@ Section SIM.
     inv LOCAL. inv LCSRC. inv LCTGT. inv STEPTGT. ss.
     hexploit sim_promise_normal; eauto. i. des.
     exists (Local.mk tvw prom_src'), mem_src'. splits; eauto.
+    econs; eauto.
   Qed.
 
 
@@ -1750,9 +1749,9 @@ Section SIM.
           { hexploit ((sim_memory_wf MEM) loc from2 to2); eauto. i. des.
             ii. inv LHS. inv RHS. ss.
             set (MEM1:=(sim_memory_contents MEM) loc from_src).
-            inv MEM1; try by (exfalso; eapply NEXTRA; eauto); ss.
+            inv MEM1; try (exfalso; eapply NEXTRA; eauto); ss.
             set (MEM2:=(sim_memory_contents MEM) loc to2).
-            inv MEM2; try by (exfalso; eapply NEXTRA; eauto); ss.
+            inv MEM2; try (exfalso; eapply NEXTRA; eauto); ss.
             symmetry in H1. symmetry in H3. hexploit memory_get_disjoint_strong.
             { eapply H3. }
             { eapply H1. }
@@ -1787,7 +1786,7 @@ Section SIM.
             { hexploit ((sim_memory_wf MEM) loc from2 to2); eauto. i. des.
               ii. inv LHS. inv RHS. ss.
               set (MEM1:=(sim_memory_contents MEM) loc from2).
-              inv MEM1; try by (exfalso; eapply NPROM; eauto); ss.
+              inv MEM1; try (exfalso; eapply NPROM; eauto); ss.
               symmetry in H2. hexploit memory_get_disjoint_strong.
               { eapply Memory.add_get0. eapply MEM0. }
               { eapply Memory.add_get1; eauto. }
@@ -1823,7 +1822,7 @@ Section SIM.
       hexploit (@Memory.add_exists_le prom_src mem_src loc from_src to Message.reserve); eauto.
       intros [prom_src0 ADDPROM0].
       assert (PROMISE0: Memory.promise prom_src mem_src loc from_src to Message.reserve prom_src0 mem_src0 Memory.op_kind_add).
-      { econs; eauto. i. clarify. }
+      { econs; eauto. econs; eauto. i. clarify. }
 
       assert (GETMEMNONE: Memory.get loc to mem_src = None).
       { eapply Memory.add_get0; eauto. }
@@ -1860,7 +1859,7 @@ Section SIM.
                   eapply MEMWF in GETTGT1. des. auto. }
                 { auto. }
                 { i. eapply Time.lt_strorder. eapply TimeFacts.lt_le_lt.
-                  { eapply x0. } etrans.
+                  { eapply x1. } etrans.
                   { eapply TS1. } etrans.
                   { left. eapply FROM1. }
                   { eauto. }
@@ -1899,7 +1898,7 @@ Section SIM.
         { eapply promise_memory_le; cycle 1; eauto. }
         intros [prom_src1 ADDPROM1].
         assert (PROMISE1: Memory.promise prom_src0 mem_src0 loc to ts' Message.reserve prom_src1 mem_src1 Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto. i. clarify. }
 
         assert (GETMEMNONE0: Memory.get loc ts' mem_src = None).
         { destruct (Memory.get loc ts' mem_src) eqn:EQ; auto.
@@ -2055,7 +2054,7 @@ Section SIM.
       { eapply promise_memory_le; try apply PROMISE0; eauto. }
       intros [prom_src1 ADDPROM1].
       assert (PROMISE1: Memory.promise prom_src0 mem_src0 loc from_src to Message.reserve prom_src1 mem_src1 Memory.op_kind_add).
-      { econs; eauto. i. clarify. }
+      { econs; eauto. econs; eauto. i. clarify. }
       hexploit (@Memory.add_exists mem_src1 loc to ts3 Message.reserve); auto.
       { i. erewrite Memory.add_o in GET1; eauto. des_ifs.
         { ss. des; subst. ii. inv LHS. inv RHS. ss. timetac. }
@@ -2074,7 +2073,7 @@ Section SIM.
         eapply promise_memory_le; try apply PROMISE0; eauto. }
       intros [prom_src2 ADDPROM2].
       assert (PROMISE2: Memory.promise prom_src1 mem_src1 loc to ts3 Message.reserve prom_src2 mem_src2 Memory.op_kind_add).
-      { econs; eauto. i. clarify. }
+      { econs; eauto. econs; eauto. i. clarify. }
 
       exists prom_src2, mem_src2,
       (fun loc' ts' => if loc_ts_eq_dec (loc', ts') (loc, to)
@@ -2132,7 +2131,7 @@ Section SIM.
               { eapply GETSRC. }
               i. des; clarify.
               { timetac. }
-              { eapply Time.lt_strorder; eauto. }
+              { eapply Time.lt_strorder; eauto.  etrans; eauto. }
             }
             { guardH o0. guardH o1. exists to0. splits; auto.
               erewrite (@Memory.add_o prom_src2); eauto.
@@ -2229,7 +2228,7 @@ Section SIM.
         { eapply promise_memory_le; try apply PROMISE0; eauto. }
         intros [prom_src1 ADDPROM].
         assert (PROMISE1: Memory.promise prom_src0 mem_src0 loc from ts' Message.reserve prom_src1 mem_src1 Memory.op_kind_add).
-        { econs; eauto. i. clarify. }
+        { econs; eauto. econs; eauto. i. clarify. }
 
         assert (GETMEMNONE: Memory.get loc ts' mem_src = None).
         { destruct (Memory.get loc ts' mem_src) eqn:GET; auto. destruct p.
@@ -2391,7 +2390,7 @@ Section SIM.
 
     set (MEM0 := (sim_memory_contents MEM) loc to).
     rewrite GETMEMSRC in *. rewrite GETMEMTGT in *.
-    inv MEM0; try by (exfalso; apply NPROM; right; auto).
+    inv MEM0; try (exfalso; apply NPROM; right; auto).
 
     specialize (FROMSRC1 _ _ eq_refl).
     specialize (EMPTY _ _ eq_refl).
@@ -2480,18 +2479,19 @@ Section SIM.
     assert (NOTHEREXTRA: forall from', ~ extra_others loc to0 from').
     { intros from' OTHER. eapply EXCLUSIVEEXTRA in OTHER. des. inv OTHER. clarify. }
 
-    assert (WRITE: Memory.write prom_src0 mem_src0 loc from_src' to val released prom_src0 mem_src1 Memory.op_kind_add); eauto.
+    assert (WRITE: Memory.write prom_src0 mem_src0 loc from_src' to val released prom_src0 mem_src1 Memory.op_kind_add).
+    { econs; eauto. }
 
     destruct (classic (exists to', <<EXTRA: extra_self loc to0 to'>>)) as [?|MINE].
     { des. set (PROM1 := (sim_promise_contents PROMISE) loc to0).
-      inv PROM1; try by (exfalso; eapply NEXTRA1; eauto); ss.
+      inv PROM1; try sfby (exfalso; eapply NEXTRA1; eauto); ss.
       rewrite GET in *. clarify.
       assert (to' = to).
       { hexploit (sim_memory_wf MEM).
         { right. eapply EXTRA0. }
         i. des. eapply UNIQUE. right. auto. } subst.
       set (MEM1 := (sim_memory_contents MEM) loc to0).
-      inv MEM1; try by (exfalso; eapply NEXTRA1; right; eauto); ss.
+      inv MEM1; try sfby (exfalso; eapply NEXTRA1; right; eauto); ss.
       dup GET. apply MLESRC in GET. rewrite GET in *. clarify.
 
       exists prom_src0, mem_src0, mem_src1, prom_src0, mem_src1,
@@ -2567,7 +2567,7 @@ Section SIM.
     { dup GET. eapply MLESRC in GET1.
       assert (NOEXTRA: forall ts', ~ (extra_others \\3// extra_self) loc ts' to).
       { ii. set (MEM1:=(sim_memory_contents MEM) loc ts').
-        inv MEM1; ss; try by (exfalso; eapply NEXTRA1; eauto).
+        inv MEM1; ss; try (exfalso; eapply NEXTRA1; eauto).
         hexploit ((sim_memory_wf MEM) loc from ts'); eauto. i. des.
         eapply UNIQUE in H. subst.
         hexploit memory_get_from_inj.
@@ -2602,7 +2602,7 @@ Section SIM.
       intros [prom_src2 ADDPROM1].
 
       assert (PROMISE3: Memory.promise prom_src0 mem_src1 loc to to0 Message.reserve prom_src2 mem_src2 Memory.op_kind_add).
-      { econs; eauto. i. clarify. }
+      { econs; eauto. econs; eauto. i. clarify. }
 
       exists prom_src0, mem_src0, mem_src1, prom_src2, mem_src2,
       (fun loc' ts' => if loc_ts_eq_dec (loc', ts') (loc, to)
@@ -2712,7 +2712,7 @@ Section SIM.
 
     set (MEM0 := (sim_memory_contents MEM) loc to).
     rewrite GETMEMSRC in *. rewrite GETMEMTGT in *.
-    inv MEM0; try by (exfalso; apply NPROM; right; auto).
+    inv MEM0; try (exfalso; apply NPROM; right; auto).
 
     exists from_src. eapply sim_fulfill_forget; eauto.
     { i. clarify. refl. }
@@ -2765,7 +2765,7 @@ Section SIM.
 
     set (MEM0 := (sim_memory_contents MEM) loc to).
     rewrite GETMEMSRC in *. rewrite GETMEMTGT in *.
-    inv MEM0; try by (exfalso; apply NPROM; right; auto).
+    inv MEM0; try (exfalso; apply NPROM; right; auto).
 
     eapply sim_fulfill_forget; eauto.
     { refl. }
@@ -2890,10 +2890,14 @@ Section SIM.
   Proof.
     inv STEPTGT. inv LCSRC. inv LCTGT. inv LOCAL. inv WRITE. ss.
     hexploit Memory.promise_future; try apply PROMISE; eauto.
-    { econs. inv PROMISE; try by (eapply TViewFacts.op_closed_released; eauto). } i. des.
+    { econs. eapply TViewFacts.op_closed_released; eauto.
+      { econs. }
+      { eapply Memory.promise_op; eauto. }
+    } i. des.
 
     hexploit sim_promise_forget; ss; eauto. i. des.
     hexploit reserve_future_memory_future; try apply STEPSRC; eauto.
+    { econs; eauto. }
     i. des. inv LOCAL. ss.
 
     hexploit sim_fulfill_forget_write; try apply PROMISE0; eauto.
@@ -2959,10 +2963,13 @@ Section SIM.
   Proof.
     inv STEPTGT. inv LCSRC. inv LCTGT. inv LOCAL. inv WRITE. ss.
     hexploit Memory.promise_future; try apply PROMISE; eauto.
-    { econs. inv PROMISE; try by (eapply TViewFacts.op_closed_released; eauto). } i. des.
+    { econs. eapply TViewFacts.op_closed_released; eauto.
+      eapply Memory.promise_op; eauto.
+    } i. des.
 
     hexploit sim_promise_forget; ss; eauto. i. des.
     hexploit reserve_future_memory_future; try apply STEPSRC; eauto.
+    { econs; eauto. }
     i. des. inv LOCAL. ss.
 
     hexploit sim_fulfill_forget_update; try apply PROMISE0; eauto.
@@ -3060,12 +3067,12 @@ Section SIM.
           { eapply sim_local_tview_le; eauto. }
     - inv STEP0. inv LOCAL.
       + eexists [(_, ThreadEvent.silent)], self, extra_self, lc_src, mem_src. splits; ss.
-        * econs 2; [|econs 1|ss]. econs 2. econs; eauto.
+        * econs 2; [|econs 1|ss]. econs 2. econs; eauto. econs; eauto.
         * econs 2; ss. eapply sim_local_tview_le; eauto.
       + exploit sim_read_step; eauto. i. des.
         eexists [(_, ThreadEvent.read loc ts val released ord)],
         self, extra_self, lc_src', mem_src. splits; ss.
-        * econs 2; [|econs 1|ss]. econs 2. econs; eauto.
+        * econs 2; [|econs 1|ss]. econs 2. econs; eauto. econs; eauto.
         * econs 2; ss. eapply sim_local_tview_le; eauto.
       + destruct (classic (L loc)).
         * exploit sim_write_step_forget; eauto. i. des.
@@ -3085,11 +3092,11 @@ Section SIM.
             eapply reserving_r_sim_trace; eauto.
             econs 2; ss; eauto.
             eapply sim_local_tview_le in SIM; eauto. }
-        * hexploit sim_write_step_normal; eauto. i. des.
+        * hexploit sim_write_step_normal; [try eauto; econs; eauto..|]. i. des.
           eexists [(_, ThreadEvent.write loc from to val _ ord)],
           self, extra_self, lc_src', mem_src'.
           splits; ss.
-          { econs 2; [|econs 1|ss]. econs 2. econs; eauto. }
+          { econs 2; [|econs 1|ss]. econs 2. econs; eauto. econs; eauto. }
           { econs 2; ss. eapply sim_local_tview_le; eauto. }
       + exploit sim_read_step; eauto.
         { eapply PromiseConsistent.write_step_promise_consistent; eauto. } i. des.
@@ -3114,15 +3121,15 @@ Section SIM.
           { eapply reserving_l_sim_trace; eauto.
             eapply reserving_r_sim_trace; eauto.
             econs 2; ss; eauto. eapply sim_local_tview_le in SIM; eauto. }
-        * hexploit sim_write_step_normal; eauto. i. des.
+        * hexploit sim_write_step_normal; [try eauto; econs; eauto..|]. i. des.
           eexists [(_, ThreadEvent.update loc tsr tsw valr valw releasedr releasedw ordr ordw)],
           self, extra_self, lc_src', mem_src'. splits; ss.
-          { econs 2; [|econs 1|ss]. econs 2. econs; eauto. }
+          { econs 2; [|econs 1|ss]. econs 2. econs; eauto. econs; eauto. }
           { econs 2; ss. eapply sim_local_tview_le; eauto. }
       + exploit sim_fence_step; eauto. i. des.
         eexists [(_, ThreadEvent.fence ordr ordw)],
         self, extra_self, lc_src', mem_src. splits; ss.
-        * econs 2; [|econs 1|ss]. econs 2. econs; eauto.
+        * econs 2; [|econs 1|ss]. econs 2. econs; eauto. econs; eauto.
         * econs 2; ss. eapply sim_local_tview_le in SIM; eauto.
       + ss.
       + ss.
@@ -3139,8 +3146,7 @@ Section SIM.
     :
       sim_local_strong self extra extra_all (Local.mk tvw prom_src) (Local.mk tvw prom_tgt)
   .
-  Hint Constructors sim_local_strong.
-
+  Hint Constructors sim_local_strong : core.
   Lemma sim_local_strong_sim_local
         self extra extra_all lc_src lc_tgt
         (SIM: sim_local_strong self extra extra_all lc_src lc_tgt)
@@ -3272,8 +3278,12 @@ Section SIM.
     inv STEPTGT. inv STEP.
     - inv STEP0; ss.
     - inv STEP0; ss. inv LOCAL; ss.
-      + exploit sim_fence_step; eauto. i. des. esplits; eauto.
-      + exploit sim_failure_step; eauto. i. des. esplits; eauto.
+      + exploit sim_fence_step; eauto. i. des. esplits.
+        { econs 2. econs; eauto. econs; eauto. }
+        all: eauto.
+      + exploit sim_failure_step; eauto. i. des. esplits.
+        { econs 2. econs; eauto. econs; eauto. }
+        all: eauto.
   Qed.
 
   Lemma sim_thread_step_event others self extra_others extra_self
@@ -3394,10 +3404,14 @@ Section SIM.
     inv STEPTGT. inv STEP.
     - inv STEP0; ss.
     - inv STEP0; ss. inv LOCAL; ss.
-      + exploit sim_fence_step_strong; eauto. i. des. esplits; eauto.
+      + exploit sim_fence_step_strong; eauto. i. des. esplits.
+        { econs 2. econs; eauto. econs; eauto. }
+        all: eauto.
       + exploit sim_failure_step; eauto.
         { eapply sim_local_strong_sim_local; eauto. }
-        i. des. esplits; eauto.
+        i. des. esplits.
+        { econs 2. econs; eauto. econs; eauto. }
+        all: eauto.
   Qed.
 
   Lemma sim_thread_step_event_strong others self extra_others extra_self

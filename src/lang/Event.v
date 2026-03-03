@@ -1,7 +1,7 @@
-Require Import List.
-Require Import PeanoNat.
-Require Import Orders.
-Require Import MSetList.
+From Stdlib Require Import List.
+From Stdlib Require Import PeanoNat.
+From Stdlib Require Import Orders.
+From Stdlib Require Import MSetList.
 
 From sflib Require Import sflib.
 
@@ -64,8 +64,7 @@ Module Ordering.
   Next Obligation.
     ii. destruct x, y, z; auto.
   Qed.
-  Hint Resolve le_PreOrder_obligation_2.
-
+  Hint Resolve le_PreOrder_obligation_2 : core.
   Definition join (lhs rhs:t): t :=
     match lhs, rhs with
     | plain, _ => rhs

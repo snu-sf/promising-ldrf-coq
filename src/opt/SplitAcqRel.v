@@ -5,28 +5,28 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import FulfillStep.
+Require Import prop.FulfillStep.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import SplitAcq.
+Require Import opt.SplitAcq.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -62,12 +62,12 @@ Proof.
   i. des.
   exploit Memory.promise_future; try apply PROMISE_SRC; try apply WF1_SRC; eauto.
   { destruct msg; ss. inv CLOSED. econs.
-    eapply sim_memory_closed_opt_view; eauto. }
+    eapply sim_memory_closed_opt_view; eauto. econs; eauto. }
   i. des.
   esplits; eauto.
   - econs; eauto.
     destruct msg; ss. inv CLOSED. econs.
-    eapply sim_memory_closed_opt_view; eauto.
+    eapply sim_memory_closed_opt_view; eauto. econs; eauto.
   - econs; eauto.
 Qed.
 
@@ -127,15 +127,19 @@ Proof.
   { apply WF1_TGT. }
   { apply WF1_TGT. }
   i. des. esplits.
-  - econs; eauto.
-    inv WRITABLE. econs.
-    eapply TimeFacts.le_lt_lt; [apply ACQUIRED1|]. viewtac.
-    eapply TimeFacts.le_lt_lt; eauto.
+  - econs.
+    + etrans; eauto.
+    + exact REL_WF.
+    + inv WRITABLE. econs.
+      eapply TimeFacts.le_lt_lt; [apply ACQUIRED1|]. viewtac.
+      eapply TimeFacts.le_lt_lt; eauto.
+    + exact REMOVE_SRC.
+    + exact TIME.
   - econs; eauto. s.
     unfold TView.write_tview, TView.write_fence_tview, TView.read_fence_tview. ss.
     econs; ss; repeat (condtac; aggrtac).
-    all: try by destruct ord_src, ord_tgt.
-    all: try by apply WF1_TGT.
+    all: try sfby destruct ord_src, ord_tgt.
+    all: try sfby apply WF1_TGT.
     + etrans; [apply LOCAL1|]. repeat (try condtac; aggrtac).
     + etrans; [apply LOCAL1|]. aggrtac.
       etrans; [apply WF1_TGT|]. etrans; [apply WF1_TGT|]. aggrtac.
@@ -190,7 +194,7 @@ Proof.
   { inv STEP_SRC. inv STEP1. ss. }
   i. des.
   exploit promise_fulfill_write_sim_memory; try exact STEP_SRC; try exact STEP_SRC0; eauto.
-  { i. hexploit ORD0; eauto.
+  { i. hexploit ORD0; eauto. etrans; eauto.
     i. des. splits; auto. eapply sim_local_nonsynch_loc; eauto.
   }
   i. des. esplits; eauto. etrans; eauto.
@@ -277,7 +281,7 @@ Proof.
     right.
     exploit Local.fence_step_future; eauto. i. des.
     inv STATE. inv INSTR. inv LOCAL1. ss.
-    esplits; (try by econs 1); eauto; ss.
+    esplits; (try sfby econs 1); eauto; ss.
     left. eapply paco9_mon; [apply sim_stmts_nil|]; ss.
 Qed.
 

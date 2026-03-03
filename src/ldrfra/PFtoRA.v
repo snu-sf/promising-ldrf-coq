@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,28 +12,28 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Behavior.
 
-Require Import PromiseConsistent.
-Require Import Trace.
-Require Import MemoryProps.
-Require Import JoinedView.
+Require Import prop.PromiseConsistent.
+Require Import prop.Trace.
+Require Import prop.MemoryProps.
+Require Import prop.JoinedView.
 
-Require Import PFStep.
-Require Import OrdStep.
-Require Import RAStep.
-Require Import Stable.
-Require Import PFtoRASimThread.
-Require Import PFtoRAThread.
+Require Import ldrfpf.PFStep.
+Require Import ldrfra.OrdStep.
+Require Import ldrfra.RAStep.
+Require Import ldrfra.Stable.
+Require Import ldrfra.PFtoRASimThread.
+Require Import ldrfra.PFtoRAThread.
 
 Set Implicit Arguments.
 
@@ -244,28 +244,28 @@ Module PFtoRA.
                   (@sigT _ (@Language.syntax ProgramEvent.t)) tid syn); inv FIND.
       apply inj_pair2 in H1. subst.
       econs. econs; ss.
-      - econs; ss; try refl. econs; try refl. ii.
-        rewrite Memory.bot_get. ss.
-      - econs; ss.
-        + econs; ss.
-          * econs; ss. i. condtac; ss. refl.
-          * ii. rewrite Memory.bot_get in *. ss.
-        + econs; ss; i.
-          * unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
+      { econs; ss; try refl. econs; try refl. ii.
+        rewrite Memory.bot_get. ss. econs; eauto. }
+      { econs; ss.
+        { econs; ss.
+          { econs; ss. i. condtac; ss. refl. }
+          { ii. rewrite Memory.bot_get in *. ss. }
+        }
+        { econs; ss; i.
+          { unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
             apply DOMap.singleton_find_inv in GET_SRC. des. inv GET_SRC0.
-            esplits; ss. econs. condtac; ss.
-          * unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
+            esplits; ss. econs. condtac; ss. refl. }
+          { unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
             apply DOMap.singleton_find_inv in GET_TGT. des. inv GET_TGT0.
-            esplits; ss. econs. condtac; ss.
-      - econs; ss. ii.
-        unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
-        apply DOMap.singleton_find_inv in GET. des. inv GET0.
-      - econs; ss. ii.
-        unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
-        apply DOMap.singleton_find_inv in GET. des. inv GET0.
-      - econs; ss. ii. des; ss.
-        unfold Memory.get, Memory.init, Cell.get, Cell.init in *. ss.
-        apply DOMap.singleton_find_inv in GET. des. inv GET1.
+            esplits; ss. econs. condtac; ss. refl. }
+        }
+      }
+      all: try sfby (econs; ss; ii;
+        unfold Memory.get, Memory.init, Cell.get, Cell.init in *; ss;
+        try (apply DOMap.singleton_find_inv in GET; des; inv GET0)).
+      all: econs; ss; ii; des; ss;
+        unfold Memory.get, Memory.init, Cell.get, Cell.init in *; ss;
+        apply DOMap.singleton_find_inv in GET; des; inv GET1.
     Qed.
 
     Lemma sim_conf_terminal
@@ -368,36 +368,32 @@ Module PFtoRA.
       destruct (classic (e_pf = ThreadEvent.failure)).
       { subst. inv EVENT_J. inv EVENT_RA.
         destruct e2_j1 as [st4_j lc4_j sc4_j mem4_j], e2_ra1 as [st4_ra lc4_ra sc4_ra mem4_ra].
-        left. esplits.
-        - econs; eauto. ss.
-        - econs; eauto. ss.
-        - ss.
-        - econs.
-        - econs; ss. i.
-          repeat rewrite IdentMap.gsspec. condtac; ss.
-          specialize (THS tid0). unfold option_rel3 in THS. des_ifs. inv THS. ss.
-          inv SIM4. ss. econs. econs; s; eauto; try apply SIM3.
-          * inv SIM_JOINED.
-            apply inj_pair2 in H2. apply inj_pair2 in H6. subst.
-            econs; s; eauto; try by (inv SIM3; inv SIM_JOINED; ss).
-            exploit JThread.rtc_cancel_step_future; eauto; try apply x1. s. i. des.
-            exploit JThread.opt_step_future; eauto; try apply x1. s. i. des.
-            exploit JThread.rtc_reserve_step_future; eauto. s. i. des.
-            eapply JSim.sim_local_le; try exact LOCAL.
-            etrans; eauto. refl.
-          * inv SIM_RA. ss. subst.
-            econs; s; eauto; try by (inv SIM3; inv SIM_RA; ss).
-            inv LOCAL. econs; ss. i.
-            exploit wf_ra_thread; try exact WF1_RA; try eapply Heq4. s. i.
-            eapply RAThread.steps_rels_disjoint; try exact STEPS'; ss; try apply x2; try apply x12.
-            inv WF1_RA. inv WF. inv WF0. ss.
-            eapply DISJOINT; [|eapply Heq1|eapply Heq4]. congr.
-          * econs; try apply SIM3; try apply NORMAL_J.
-          * econs; try apply SIM3; try apply NORMAL_RA.
-          * econs; s; try apply SIM3; try apply STABLE_RA.
-            exploit RAThread.steps_future; try exact STEPS'; try apply x2. s. i. des.
-            exploit wf_ra_thread; try exact WF1_RA; try eapply Heq4. s. i.
-            exploit Stable.future_stable_tview; try eapply STABLE_RA; try apply x12; eauto.
+        left. esplits; try sfby (econs; eauto; ss).
+        econs; ss. i.
+        repeat rewrite IdentMap.gsspec. condtac; ss.
+        specialize (THS tid0). unfold option_rel3 in THS. des_ifs. inv THS. ss.
+        inv SIM4. ss. econs. econs; s; eauto; try apply SIM3.
+        * inv SIM_JOINED.
+          apply inj_pair2 in H2. apply inj_pair2 in H6. subst.
+          econs; s; eauto; try (inv SIM3; inv SIM_JOINED; ss).
+          exploit JThread.rtc_cancel_step_future; eauto; try apply x1. s. i. des.
+          exploit JThread.opt_step_future; eauto; try apply x1. s. i. des.
+          exploit JThread.rtc_reserve_step_future; eauto. s. i. des.
+          eapply JSim.sim_local_le; try exact LOCAL.
+          etrans; eauto. refl.
+        * inv SIM_RA. ss. subst.
+          econs; s; eauto; try (inv SIM3; inv SIM_RA; ss).
+          inv LOCAL. econs; ss. i.
+          exploit wf_ra_thread; try exact WF1_RA; try eapply Heq4. s. i.
+          eapply RAThread.steps_rels_disjoint; try exact STEPS'; ss; try apply x2; try apply x12.
+          inv WF1_RA. inv WF. inv WF0. ss.
+          eapply DISJOINT; [|eapply Heq1|eapply Heq4]. congr.
+        * econs; try apply SIM3; try apply NORMAL_J.
+        * econs; try apply SIM3; try apply NORMAL_RA.
+        * econs; s; try apply SIM3; try apply STABLE_RA.
+          exploit RAThread.steps_future; try exact STEPS'; try apply x2. s. i. des.
+          exploit wf_ra_thread; try exact WF1_RA; try eapply Heq4. s. i.
+          exploit Stable.future_stable_tview; try eapply STABLE_RA; try apply x12; eauto.
       }
 
       exploit PFtoRAThread.sim_thread_consistent; try eapply CONSISTENT; eauto. i. des; cycle 1.
@@ -417,14 +413,14 @@ Module PFtoRA.
         inv SIM4. ss. econs. econs; s; eauto; try apply SIM3.
         * inv SIM_JOINED.
           apply inj_pair2 in H3. apply inj_pair2 in H7. subst.
-          econs; s; eauto; try by (inv SIM3; inv SIM_JOINED; ss).
+          econs; s; eauto; try sfby (inv SIM3; inv SIM_JOINED; ss).
           exploit JThread.rtc_cancel_step_future; eauto; try apply x1. s. i. des.
           exploit JThread.opt_step_future; eauto; try apply x1. s. i. des.
           exploit JThread.rtc_reserve_step_future; eauto. s. i. des.
           eapply JSim.sim_local_le; try exact LOCAL.
           etrans; eauto. refl.
         * inv SIM_RA. ss. subst.
-          econs; s; eauto; try by (inv SIM3; inv SIM_RA; ss).
+          econs; s; eauto; try sfby (inv SIM3; inv SIM_RA; ss).
           inv LOCAL. econs; ss. i.
           exploit wf_ra_thread; try exact WF1_RA; try eapply Heq4. s. i.
           eapply RAThread.steps_rels_disjoint; try exact STEPS'; ss; try apply x2; try apply x12.
@@ -454,7 +450,7 @@ Module PFtoRA.
     Proof.
       revert views1 rels1 c1_j c1_ra SIM1 WF1_PF WF1_J WF1_RA.
       induction STEPS; i.
-      { left. esplits; try by econs 1. ss. }
+      { left. esplits; try econs 1. ss. }
       inv H. exploit sim_conf_step; eauto. i. des; eauto.
       exploit step_pf_future; eauto. i. des.
       exploit step_j_future; eauto. i. des.

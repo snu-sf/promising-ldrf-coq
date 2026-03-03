@@ -8,26 +8,26 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Behavior.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Behavior.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
-Require Import PromiseConsistent.
-Require Import ReorderPromises.
-Require Import FutureCertify.
-Require Import SimpleSimulation.
+Require Import prop.PromiseConsistent.
+Require Import prop.ReorderPromises.
+Require Import prop.FutureCertify.
+Require Import prop.SimpleSimulation.
 
-Require Import Invariant.
+Require Import invariant.Invariant.
 
 Set Implicit Arguments.
 
@@ -76,15 +76,13 @@ Section AssertInsertion.
           RegFile.eval_expr rs c <> 0):
       insert_assertion tid stmts_src ((Stmt.ite c [Stmt.instr Instr.abort] nil)::stmts_tgt)
   .
-  Hint Constructors insert_assertion.
-
+  Hint Constructors insert_assertion : core.
   Inductive sim_state (tid: Ident.t) (st_src st_tgt: State.t): Prop :=
   | sim_state_intro
       (STMTS: insert_assertion tid (State.stmts st_src) (State.stmts st_tgt))
       (REGS: (State.regs st_src) = (State.regs st_tgt))
   .
-  Hint Constructors sim_state.
-
+  Hint Constructors sim_state : core.
   Inductive sim_thread (tid: Ident.t) (e_src e_tgt: Thread.t lang): Prop :=
   | sim_thread_intro
       (STATE: sim_state tid (Thread.state e_src) (Thread.state e_tgt))
@@ -92,8 +90,7 @@ Section AssertInsertion.
       (SC: (Thread.sc e_src) = (Thread.sc e_tgt))
       (MEMORY: (Thread.memory e_src) = (Thread.memory e_tgt))
   .
-  Hint Constructors sim_thread.
-
+  Hint Constructors sim_thread : core.
 
   Lemma sim_state_step
         tid st1_src
@@ -173,25 +170,25 @@ Section AssertInsertion.
       + econs 1.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
     - esplits.
-      + econs 2. econs; eauto.
+      + econs 2. econs; eauto. econs; eauto.
       + econs; eauto.
   Qed.
 
@@ -316,8 +313,7 @@ Section AssertInsertion.
       (SC: (Configuration.sc c_src) = (Configuration.sc c_tgt))
       (MEMORY: (Configuration.memory c_src) = (Configuration.memory c_tgt))
   .
-  Hint Constructors sim_conf.
-
+  Hint Constructors sim_conf : core.
 
   Lemma sim_conf_find
         c_src c_tgt tid
@@ -390,12 +386,12 @@ Section AssertInsertion.
                             sc memory)).
         { econs 1; eauto. }
         esplits; [econs 2; eauto|].
-        right. apply CIH. econs; ss; try by (inv SIM0; ss).
+        right. apply CIH. econs; ss; try (inv SIM0; ss).
         + eapply configuration_step_sem; try exact CSTEP; eauto.
         + repeat rewrite Threads.tids_add.
           repeat rewrite IdentSet.add_mem; ss.
           * rewrite Threads.tids_o. rewrite TID. ss.
-          * rewrite Threads.tids_o. rewrite x. ss.
+          * rewrite Threads.tids_o. rewrite x2. ss.
         + i. revert FIND. rewrite IdentMap.gsspec. condtac; ss; i.
           * inv FIND. ss.
           * inv SIM. eapply FIND_SRC; eauto.
@@ -404,7 +400,7 @@ Section AssertInsertion.
           * inv SIM. eapply FIND_TGT; eauto.
         + i. revert FIND_SRC. rewrite IdentMap.gsspec. condtac; ss; i.
           * subst. revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
-            Configuration.simplify2. inv SIM0. ss.
+            Configuration.simplify2.
           * revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
             inv SIM. eauto.
       - exfalso.
@@ -480,7 +476,7 @@ Section AssertInsertion.
       - (* failure certification *)
         left. unfold Thread.steps_failure in *. des.
         exploit (@sim_thread_rtc_tau_step tid (Thread.mk lang state lc3 sc0 mem0));
-          try exact STEPS0; try by (econs; eauto).
+          try exact STEPS0; try sfby (econs; eauto).
         i. des; cycle 1.
         { exfalso.
           exploit (@FutureCertify.cap_steps_current_steps lang (Thread.mk lang state lc3 sc3 memory3));
@@ -491,9 +487,10 @@ Section AssertInsertion.
             inv FAILURE0; inv STEP0. inv LOCAL0. inv LOCAL1. ss. }
           i. des.
           exploit Thread.tau_opt_all; try exact STEPS_SRC; eauto. i.
-          exploit rtc_implies; try eapply STEPS1; i; [|erewrite x2 in x1].
-          { inv H. econs. eauto. }
-          exploit steps_pf_steps_state; try exact x1; eauto. i. des.
+          hexploit (@rtc_implies _ (@Thread.tau_step lang) (@Thread.all_step lang)); [|exact STEPS1|].
+          { clear. i. unfold Thread.tau_step in H. inv H. econs. exact TSTEP. }
+          intro STEPS1_ALL.
+          exploit steps_pf_steps_state; [etrans; [exact x0| exact STEPS1_ALL]|..]; eauto. i. des.
           inv SEM. ss. exploit TH; eauto. i.
           exploit rtc_thread_step_sem; try exact STEPS2; eauto. i. des.
           rewrite STATE0 in *. eapply ASSERT; eauto.
@@ -508,19 +505,20 @@ Section AssertInsertion.
             inv FAILURE0; inv STEP0. inv LOCAL0. inv LOCAL1. ss. }
           i. des.
           exploit Thread.tau_opt_all; try exact STEPS_SRC; eauto. i.
-          exploit rtc_implies; try eapply STEPS1; i; [|erewrite x2 in x1].
-          { inv H. econs. eauto. }
-          exploit steps_pf_steps_state; try exact x1; eauto. i. des.
+          hexploit (@rtc_implies _ (@Thread.tau_step lang) (@Thread.all_step lang)); [|exact STEPS1|].
+          { clear. i. unfold Thread.tau_step in H. inv H. econs. exact TSTEP. }
+          intro STEPS1_ALL.
+          exploit steps_pf_steps_state; [etrans; [exact x0| exact STEPS1_ALL]|..]; eauto. i. des.
           inv SEM. ss. exploit TH; eauto. i.
           exploit rtc_thread_step_sem; try exact STEPS2; eauto. i. des.
           rewrite STATE0 in *. eapply ASSERT; eauto.
         }
-        inv STEP_SRC0. destruct pf0; try by (inv STEP0; inv STEP1).
-        esplits; eauto.
+        inv STEP_SRC0. destruct pf0; try (inv STEP0; inv STEP1).
+        esplits; eauto. econs 2. econs; eauto.
       - (* normal certification *)
         right.
         exploit (@sim_thread_rtc_tau_step tid (Thread.mk lang state lc3 sc0 mem0));
-          try exact STEPS0; try by (econs; eauto).
+          try exact STEPS0; try sfby (econs; eauto).
         i. des; cycle 1.
         { exfalso.
           exploit (@FutureCertify.cap_steps_current_steps lang (Thread.mk lang state lc3 sc3 memory3));
@@ -531,9 +529,10 @@ Section AssertInsertion.
             ii. rewrite PROMISES in *. rewrite Memory.bot_get in *. ss. }
           i. des.
           exploit Thread.tau_opt_all; try exact STEPS_SRC; eauto. i.
-          exploit rtc_implies; try eapply STEPS1; i; [|erewrite x2 in x1].
-          { inv H. econs. eauto. }
-          exploit steps_pf_steps_state; try exact x1; eauto. i. des.
+          hexploit (@rtc_implies _ (@Thread.tau_step lang) (@Thread.all_step lang)); [|exact STEPS1|].
+          { clear. i. unfold Thread.tau_step in H. inv H. econs. exact TSTEP. }
+          intro STEPS1_ALL.
+          exploit steps_pf_steps_state; [etrans; [exact x0| exact STEPS1_ALL]|..]; eauto. i. des.
           inv SEM. ss. exploit TH; eauto. i.
           exploit rtc_thread_step_sem; try exact STEPS2; eauto. i. des.
           rewrite STATE0 in *. eapply ASSERT; eauto.
@@ -558,19 +557,20 @@ Section AssertInsertion.
                      (existT (fun lang:language => (Language.state lang)) lang state, local)
                      ths1_src)
             with ths1_src; eauto.
+          { econs. }
           apply IdentMap.eq_leibniz. ii.
           rewrite -> IdentMap.gsident; auto.
       - econs 2. econs 2; try exact x; try exact H; eauto.
     }
     esplits; eauto.
-    right. apply CIH. econs; ss; try by (inv SIM0; ss).
+    right. apply CIH. econs; ss; try (inv SIM0; ss).
     - inv CSTEP; ss.
       + repeat rewrite <- H. ss.
       + eapply configuration_step_sem; try exact STEP0; eauto.
     - repeat rewrite Threads.tids_add.
       repeat rewrite IdentSet.add_mem; ss.
       + rewrite Threads.tids_o. rewrite TID. ss.
-      + rewrite Threads.tids_o. rewrite x. ss.
+      + rewrite Threads.tids_o. rewrite x2. ss.
     - i. revert FIND. rewrite IdentMap.gsspec. condtac; ss; i.
       + inv FIND. ss.
       + inv SIM. eapply FIND_SRC; eauto.
@@ -579,7 +579,7 @@ Section AssertInsertion.
       + inv SIM. eapply FIND_TGT; eauto.
     - i. revert FIND_SRC. rewrite IdentMap.gsspec. condtac; ss; i.
       + subst. revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
-        Configuration.simplify2. inv SIM0. ss.
+        Configuration.simplify2.
       + revert FIND_TGT. rewrite IdentMap.gsspec. condtac; ss; i.
         inv SIM. eauto.
   Qed.

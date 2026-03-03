@@ -4,26 +4,26 @@ From Paco Require Import paco.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import ReorderStep.
+Require Import opt.ReorderStep.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -107,7 +107,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL0; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -124,7 +124,7 @@ Proof.
     exploit sim_local_read; try exact LOCAL0; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -140,7 +140,7 @@ Proof.
     hexploit sim_local_write_bot; try exact LOCAL1; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_write; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_write; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -158,13 +158,13 @@ Proof.
     exploit sim_local_read; try exact LOCAL1; try apply SC; eauto; try refl; viewtac.
     { eapply Local.fence_step_future; eauto. }
     i. des.
-    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try by viewtac. i. des.
+    exploit reorder_fence_read; try apply x0; try apply STEP_SRC; eauto; try viewtac. i. des.
     exploit Local.read_step_future; eauto. i. des.
     exploit Local.fence_step_future; eauto. i. des.
     generalize LOCAL3. i. rewrite LOCAL0 in LOCAL3.
     generalize SC0. i. rewrite SC in SC1.
     hexploit sim_local_write_bot; try exact LOCAL2; try apply SC1; eauto; try refl; viewtac. i. des.
-    exploit reorder_fence_write; try apply STEP2; try apply STEP_SRC0; eauto; try by viewtac. i. des.
+    exploit reorder_fence_write; try apply STEP2; try apply STEP_SRC0; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.

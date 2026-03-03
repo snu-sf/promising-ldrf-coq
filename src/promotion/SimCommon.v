@@ -1,4 +1,4 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -10,24 +10,24 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
-Require Import PromiseConsistent.
-Require Import MemoryMerge.
-Require Import MemoryReorder.
+Require Import prop.PromiseConsistent.
+Require Import prop.MemoryMerge.
+Require Import prop.MemoryReorder.
 
-Require Import FulfillStep.
+Require Import prop.FulfillStep.
 
 Set Implicit Arguments.
 
@@ -54,8 +54,7 @@ Module SimCommon.
       (PLN: sim_timemap l (View.pln view_src) (View.pln view_tgt))
       (RLX: sim_timemap l (View.rlx view_src) (View.rlx view_tgt))
   .
-  Hint Constructors sim_view.
-
+  Hint Constructors sim_view : core.
   Program Instance sim_view_Equivalence: forall l, Equivalence (sim_view l).
   Next Obligation.
     ii. ss.
@@ -75,8 +74,7 @@ Module SimCommon.
   | sim_opt_view_none:
       sim_opt_view l None None
   .
-  Hint Constructors sim_opt_view.
-
+  Hint Constructors sim_opt_view : core.
   Program Instance sim_opt_view_Equivalence: forall l, Equivalence (sim_opt_view l).
   Next Obligation.
     ii. destruct x; ss. econs; ss.
@@ -95,8 +93,7 @@ Module SimCommon.
       (CUR: sim_view l (TView.cur tview_src) (TView.cur tview_tgt))
       (ACQ: sim_view l (TView.acq tview_src) (TView.acq tview_tgt))
   .
-  Hint Constructors sim_tview.
-
+  Hint Constructors sim_tview : core.
   Program Instance sim_tview_Equivalence: forall l, Equivalence (sim_tview l).
   Next Obligation.
     ii. destruct x; ss.
@@ -129,10 +126,10 @@ Module SimCommon.
     econs; ss; ii.
     - exploit PLN; eauto. i.
       exploit PLN0; eauto. i.
-      rewrite x. rewrite x0. refl.
+      rewrite x1. rewrite x0. refl.
     - exploit RLX; eauto. i.
       exploit RLX0; eauto. i.
-      rewrite x. rewrite x0. refl.
+      rewrite x1. rewrite x0. refl.
   Qed.
 
   Lemma sim_opt_view_unwrap
@@ -154,9 +151,9 @@ Module SimCommon.
     TView.readable (TView.cur tview_src) loc to released_src ord.
   Proof.
     inv TVIEW. inv CUR. inv READABLE_TGT. econs; i.
-    - exploit PLN; eauto. i. rewrite x. ss.
+    - exploit PLN; eauto. i. rewrite x0. ss.
     - exploit RLX0; eauto. i.
-      exploit RLX; eauto. i. rewrite x0. ss.
+      exploit RLX; eauto. i. rewrite x1. ss.
   Qed.
 
   Lemma sim_read_tview
@@ -198,15 +195,15 @@ Module SimCommon.
                  (TView.write_released tview_tgt sc_tgt loc to releasedm_tgt ord).
   Proof.
     inv TVIEW. inv CUR.
-    exploit REL; eauto. i. inv x.
+    exploit REL; eauto. i. inv x0.
     unfold TView.write_released. condtac; ss.
     econs. apply sim_view_join; eauto using sim_opt_view_unwrap.
     condtac; econs; ss; ii; unfold LocFun.add;
       condtac; ss; unfold TimeMap.join.
-    - exploit PLN; eauto. i. rewrite x. refl.
-    - exploit RLX; eauto. i. rewrite x. refl.
-    - exploit PLN0; eauto. i. rewrite x. refl.
-    - exploit RLX0; eauto. i. rewrite x. refl.
+    - exploit PLN; eauto. i. rewrite x0. refl.
+    - exploit RLX; eauto. i. rewrite x0. refl.
+    - exploit PLN0; eauto. i. rewrite x0. refl.
+    - exploit RLX0; eauto. i. rewrite x0. refl.
   Qed.
 
   Lemma sim_writable
@@ -220,7 +217,7 @@ Module SimCommon.
     TView.writable (TView.cur tview_src) sc_src loc to ord.
   Proof.
     inv TVIEW. inv CUR. inv WRITABLE_TGT. econs; i.
-    exploit RLX; eauto. i. rewrite x. ss.
+    exploit RLX; eauto. i. rewrite x0. ss.
   Qed.
 
   Lemma sim_write_tview
@@ -272,7 +269,7 @@ Module SimCommon.
     ii. unfold TimeMap.join.
     exploit SC; eauto. i.
     exploit RLX; eauto. i.
-    rewrite x. rewrite x0. refl.
+    rewrite x1. rewrite x0. refl.
   Qed.
 
   Lemma sim_write_fence_tview
@@ -323,8 +320,7 @@ Module SimCommon.
   | sim_message_reserve:
       sim_message l Message.reserve Message.reserve
   .
-  Hint Constructors sim_message.
-
+  Hint Constructors sim_message : core.
   Program Instance sim_message_Equivalence: forall l, Equivalence (sim_message l).
   Next Obligation.
     ii. destruct x; ss. econs. refl.
@@ -351,8 +347,7 @@ Module SimCommon.
             <<GET_SRC: Memory.get loc to mem_src = Some (from, msg_src)>> /\
             <<MSG: sim_message l msg_src msg_tgt>>)
   .
-  Hint Constructors sim_memory.
-
+  Hint Constructors sim_memory : core.
   Program Instance sim_memory_Equivalence: forall l, Equivalence (sim_memory l).
   Next Obligation.
     ii. econs; i.
@@ -381,8 +376,7 @@ Module SimCommon.
       (TVIEW: sim_tview l (Local.tview lc_src) (Local.tview lc_tgt))
       (PROMISES1: sim_memory l (Local.promises lc_src) (Local.promises lc_tgt))
   .
-  Hint Constructors sim_local.
-
+  Hint Constructors sim_local : core.
   Program Instance sim_local_Equivalence: forall l, Equivalence (sim_local l).
   Next Obligation.
     ii. econs; refl.
@@ -392,6 +386,21 @@ Module SimCommon.
   Qed.
   Next Obligation.
     ii. inv H. inv H0. econs; etrans; eauto.
+  Qed.
+
+  Lemma sim_local_nonsynch_loc
+        l loc lc_src lc_tgt
+        (LOC: loc <> l)
+        (SIM: sim_local l lc_src lc_tgt)
+        (NONSYNCH: Memory.nonsynch_loc loc (Local.promises lc_tgt)):
+    Memory.nonsynch_loc loc (Local.promises lc_src).
+  Proof.
+    inv SIM. inv PROMISES1.
+    ii. destruct msg as [val released|]; ss.
+    exploit SOUND; eauto. i. des.
+    inv MSG.
+    exploit NONSYNCH; eauto. ss. i. subst.
+    inv RELEASED. ss.
   Qed.
 
 
@@ -662,6 +671,8 @@ Module SimCommon.
       econs; econs; eapply get_released_src_closed; eauto.
     inv MEM1_SRC. exploit CLOSED; eauto. i. des.
     inv MSG_CLOSED. inv CLOSED1. eauto.
+    econs; eauto. econs; eauto.
+    econs; eauto.
   Qed.
 
   Lemma get_message_src_concrete
@@ -671,7 +682,7 @@ Module SimCommon.
     exists released_tgt, msg_tgt = Message.concrete val released_tgt.
   Proof.
     destruct msg_tgt; ss.
-    destruct released0; try by inv MSG; eauto.
+    destruct released0; try sfby (inv MSG); eauto.
     destruct (Memory.get loc from mem_src) as [[? [? []|]]|]; inv MSG; eauto.
   Qed.
 
@@ -683,6 +694,59 @@ Module SimCommon.
     destruct msg_tgt; ss.
     destruct released; ss.
     destruct (Memory.get loc from mem_src) as [[? [? []|]]|]; ss.
+  Qed.
+
+  Lemma get_released_src_le
+        l loc released_tgt tview_src released_prev view_src view_tgt
+        (SIM: sim_view l view_src view_tgt)
+        (LE: View.le released_tgt view_tgt)
+        (TVIEW: tview_released_le_loc l loc tview_src view_src)
+        (PREV: view_le_loc l released_prev view_src):
+    View.le (get_released_src false l loc released_tgt tview_src released_prev) view_src.
+  Proof.
+    destruct SIM as [SIM_PLN SIM_RLX].
+    destruct LE as [LE_PLN LE_RLX].
+    destruct TVIEW as [TVIEW_PLN TVIEW_RLX].
+    destruct PREV as [PREV_PLN PREV_RLX].
+    econs.
+    - ii. unfold get_released_src. ss.
+      unfold LocFun.add. condtac; ss.
+      + subst. eapply Time.join_spec; eauto.
+      + specialize (SIM_PLN _ n). unfold LocFun.find in *. rewrite SIM_PLN. apply LE_PLN.
+    - ii. unfold get_released_src. ss.
+      unfold LocFun.add. condtac; ss.
+      + subst. eapply Time.join_spec; eauto.
+      + specialize (SIM_RLX _ n). unfold LocFun.find in *. rewrite SIM_RLX. apply LE_RLX.
+  Qed.
+
+  Lemma get_message_src_le_concrete
+        l loc from val released_tgt tview_src mem_src view_src view_tgt
+        (SIM: sim_view l view_src view_tgt)
+        (LE: View.le released_tgt view_tgt)
+        (TVIEW: tview_released_le_loc l loc tview_src view_src)
+        (PREV: prev_released_le_loc l loc from mem_src view_src):
+    Message.le
+      (get_message_src false l loc (Message.concrete val (Some released_tgt)) tview_src from mem_src)
+      (Message.concrete val (Some view_src)).
+  Proof.
+    unfold get_message_src.
+    destruct (Memory.get loc from mem_src) as [[from_prev msg_prev]|] eqn:GET_PREV.
+    - destruct msg_prev as [val_prev [released_prev|] |].
+      + unfold prev_released_le_loc in PREV. rewrite GET_PREV in PREV.
+        econs. eapply View.opt_le_some.
+        eapply get_released_src_le; eauto.
+      + assert (BOT_PREV: view_le_loc l View.bot view_src).
+        { split; apply Time.bot_spec. }
+        econs. eapply View.opt_le_some.
+        eapply get_released_src_le; eauto.
+      + assert (BOT_PREV: view_le_loc l View.bot view_src).
+        { split; apply Time.bot_spec. }
+        econs. eapply View.opt_le_some.
+        eapply get_released_src_le; eauto.
+    - assert (BOT_PREV: view_le_loc l View.bot view_src).
+      { split; apply Time.bot_spec. }
+      econs. eapply View.opt_le_some.
+      eapply get_released_src_le; eauto.
   Qed.
 
 
@@ -918,33 +982,17 @@ Module SimCommon.
       { eapply get_message_src_wf; eauto.
         inv MEM. inv LOWER. ss. }
       { unguard. des. subst.
-        destruct released; cycle 1.
-        - inv MSG_LE. inv RELEASED. inv MSG. inv RELEASED. ss. refl.
+        destruct released as [lhs|].
         - exploit Memory.lower_get0; try exact PROMISES. i. des.
           exploit SOUND; eauto. i. des.
           rewrite GET_TGT in *. inv GET. inv MSG. inv RELEASED.
-          inv MSG_LE. inv RELEASED; [econs|]; ss.
-          exploit FULFILL1; eauto. i. des.
-          assert (BOT: View.le (get_released_src false l loc lhs tview_src View.bot) view_src).
-          { inv SIM. inv TVIEW. econs; ss.
-            - unfold TimeMap.bot.
-              ii. unfold LocFun.add. condtac; ss.
-              + subst. eapply Time.join_spec; eauto using Time.bot_spec.
-              + exploit PLN; try eapply n. i. rewrite x. apply LE.
-            - unfold TimeMap.bot.
-              ii. unfold LocFun.add. condtac; ss.
-              + subst. eapply Time.join_spec; eauto using Time.bot_spec.
-              + exploit RLX; try eapply n. i. rewrite x. apply LE.
-          }
-          destruct (Memory.get loc from mem1_src) as [[? [? []|]]|] eqn:GET_PREV; econs; econs; ss.
-          unfold prev_released_le_loc in PREV. rewrite GET_PREV in *.
-          inv SIM. inv TVIEW. inv PREV. econs; ss.
-          + ii. unfold LocFun.add. condtac; ss.
-            * subst. eapply Time.join_spec; eauto.
-            * exploit PLN; try eapply n. i. rewrite x. apply LE.
-          + ii. unfold LocFun.add. condtac; ss.
-            * subst. eapply Time.join_spec; eauto.
-            * exploit RLX; try eapply n. i. rewrite x. apply LE.
+          inv MSG_LE.
+          inv RELEASED.
+          + econs. econs.
+          + pose proof (FULFILL1 _ _ _ _ _ GET_SRC) as FUL.
+            destruct FUL as [TVIEW PREV].
+            eapply get_message_src_le_concrete; eauto.
+        - inv MSG_LE. inv RELEASED. inv MSG. inv RELEASED. ss. refl.
       }
       i. des.
       exploit Memory.lower_exists_le; try exact x0; eauto. i. des.
@@ -1233,7 +1281,7 @@ Module SimCommon.
           exploit SOUND0; eauto. i. des. inv MSG0. inv RELEASED.
           exploit SPLIT_TGT; eauto. i. des.
           * inv x2. exploit LE1_TGT; eauto. i. congr.
-          * inv x2.
+          * inv x2; ss.
         + guardH o. guardH o0.
           exploit FULFILL1; eauto. i. des. split; auto.
           unfold prev_released_le_loc.
@@ -1552,41 +1600,43 @@ Module SimCommon.
           unfold prev_released_le_loc in *.
           rewrite REL_GET0 in PREV. inv PREV.
           econs; ii.
-          * destruct (Loc.eq_dec loc0 l); subst; ss.
-            exploit PLN; eauto. i.
-            exploit PLN0; eauto. i.
-            rewrite x. rewrite x0. ss.
-          * destruct (Loc.eq_dec loc0 l); subst; ss.
-            exploit RLX; eauto. i.
-            exploit RLX0; eauto. i.
-            rewrite x. rewrite x0. ss.
+	          * destruct (Loc.eq_dec loc0 l); subst; ss.
+	            specialize (PLN _ n).
+	            specialize (PLN0 _ n).
+	            rewrite PLN. rewrite PLN0. ss.
+	          * destruct (Loc.eq_dec loc0 l); subst; ss.
+	            specialize (RLX _ n).
+	            specialize (RLX0 _ n).
+	            rewrite RLX. rewrite RLX0. ss.
         + revert x1. unfold LocFun.add. condtac; ss. i.
           inv RELEASED. inv SIM. inv LC1. inv TVIEW. destruct (REL0 loc). ss.
           exploit View.join_l. i. erewrite x1 in x2.
           exploit View.join_r. i. erewrite x1 in x3.
           inv x2. inv x3. ss.
           exploit FULFILLABLE1; eauto. i. des. inv TVIEW.
-          eapply View.join_spec.
-          { econs; ii.
-            - destruct (Loc.eq_dec loc0 l); subst; ss.
-              exploit PLN; eauto. i.
-              exploit PLN0; eauto. i.
-              rewrite x. rewrite x2. ss.
-            - destruct (Loc.eq_dec loc0 l); subst; ss.
-              exploit RLX; eauto. i.
-              exploit RLX0; eauto. i.
-              rewrite x. rewrite x2. ss. }
-          { econs; ss; ii.
-            - specialize (PLN2 loc0). revert PLN2.
-              unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
-              + subst. exploit PLN; eauto. i. rewrite x. ss.
-              + unfold LocFun.find, LocFun.init. apply Time.bot_spec.
-            - specialize (RLX2 loc0). revert RLX2.
-              unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
-              + subst. exploit RLX; eauto. i. rewrite x. ss.
-              + unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
-      - inv RELEASED. inv REL_LE.
-        revert H0. unfold TView.write_released. condtac; ss. }
+	          eapply View.join_spec.
+	          { econs; ii.
+	            - destruct (Loc.eq_dec loc0 l); subst; ss.
+	              specialize (PLN _ n).
+	              specialize (PLN0 _ n).
+	              rewrite PLN. rewrite PLN0. ss.
+	            - destruct (Loc.eq_dec loc0 l); subst; ss.
+	              specialize (RLX _ n).
+	              specialize (RLX0 _ n).
+	              rewrite RLX. rewrite RLX0. ss. }
+	          { econs; ss; ii.
+	            - specialize (PLN2 loc0). revert PLN2.
+	              unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
+	              + subst. specialize (PLN _ LOC). rewrite PLN. exact PLN2.
+	              + unfold LocFun.find, LocFun.init. apply Time.bot_spec.
+	            - specialize (RLX2 loc0). revert RLX2.
+	              unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
+	              + subst. specialize (RLX _ LOC). rewrite RLX. exact RLX2.
+	              + unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
+	      + i. econs.
+	      - inv RELEASED. inv REL_LE.
+	        revert H0. unfold TView.write_released. condtac; ss.
+	        i. econs. }
     i. des.
     exploit Memory.lower_get0; try exact x0. i. des.
     exploit Memory.remove_exists; try exact GET2. i. des.
@@ -1594,21 +1644,35 @@ Module SimCommon.
     esplits.
     - econs; eauto; ss. econs 3; eauto.
       econs. unfold TView.write_released.
-      repeat (condtac; ss); try by (destruct ord; ss).
+      repeat (condtac; ss); try (destruct ord; ss).
       + unfold TimeMap.join.
         unfold LocFun.add. condtac; ss.
         unfold TimeMap.join.
         unfold TimeMap.singleton, LocFun.add. condtac; ss.
         eapply Time.join_spec.
         * unguard. des; ss.
-        * eapply Time.join_spec; try refl.
-          inv LC1. inv TVIEW.
-          exploit REL0; eauto. i. inv x. ss.
-          exploit RLX; eauto. i. rewrite x.
-          inv WRITABLE. etrans; [|econs; eauto].
-          inv WF1_TGT. inv TVIEW_WF. destruct (REL_CUR loc). ss.
-      + unfold TimeMap.bot. apply Time.bot_spec.
-    - exploit MemoryReorder.lower_remove_same; try exact x0; eauto. i. des.
+	        * eapply Time.join_spec; try refl.
+	          inv LC1. inv TVIEW.
+	          destruct (REL0 loc LOC) as [REL0_PLN REL0_RLX]. ss.
+	          specialize (REL0_RLX _ LOC). rewrite REL0_RLX.
+	          inv WRITABLE. etrans; [|econs; eauto].
+	          inv WF1_TGT. inv TVIEW_WF. destruct (REL_CUR loc). ss.
+	      + eapply Time.join_spec.
+	        * unguard. des; ss.
+	        * unfold LocFun.add.
+	          destruct (RegSet.Facts.eq_dec loc loc) as [EQ|NEQ].
+		          { eapply Time.join_spec.
+		            - inv LC1. inv TVIEW.
+		              destruct (REL0 loc LOC) as [REL0_PLN REL0_RLX]. ss.
+		              specialize (REL0_RLX _ LOC). rewrite REL0_RLX.
+		              inv WRITABLE. etrans; [|econs; eauto].
+		              inv WF1_TGT. inv TVIEW_WF. destruct (REL_CUR loc). ss.
+		            - unfold View.singleton_ur, TimeMap.singleton, LocFun.add, LocFun.find.
+		              cbn.
+		              destruct (RegSet.Facts.eq_dec loc loc); [refl|congruence]. }
+		          { exfalso. apply NEQ. refl. }
+	      + unfold TimeMap.bot. apply Time.bot_spec.
+	    - exploit MemoryReorder.lower_remove_same; try exact x0; eauto. i. des.
       eapply sim_memory_remove; try apply LC1; eauto.
     - unguardH RELEASED_TGT. subst.
       exploit Memory.remove_get0; try exact REMOVE. i. des.
@@ -1620,10 +1684,20 @@ Module SimCommon.
         i. des. subst. inv GET_SRC0.
         esplits; eauto. econs.
         eapply sim_write_released; eauto. apply LC1.
-      + erewrite Memory.lower_o; eauto. condtac; ss; eauto.
-        des. subst. rewrite GET_TGT in *. inv x.
-        esplits; eauto. econs.
-        eapply sim_write_released; eauto. apply LC1.
+	      + erewrite Memory.lower_o; eauto. condtac; ss; eauto.
+	        des. subst.
+	        assert
+	          (EQMSG:
+	             Some (from0, msg_tgt) =
+	             Some
+	               (from,
+	                Message.concrete val
+	                  (TView.write_released (Local.tview lc1_tgt) sc2_tgt loc to
+	                     releasedm_tgt ord))).
+	        { rewrite <- GET_TGT. exact x3. }
+	        inv EQMSG.
+	        esplits; eauto. econs.
+	        eapply sim_write_released; eauto. apply LC1.
   Qed.
 
   Lemma fulfill_step_release
@@ -1670,11 +1744,11 @@ Module SimCommon.
                                   (Message.concrete val (TView.write_released tview1_src sc1_src loc to releasedm_src ord))); ss.
     { econs.
       eapply TViewFacts.write_future0; try eapply WF1_SRC; eauto. }
-    { econs.
-      revert REL_LE. unfold TView.write_released.
-      condtac; try by (destruct ord; ss). ss.
-      repeat condtac; ss. i.
-      inv REL_LE. econs.
+	    { econs.
+	      revert REL_LE. unfold TView.write_released.
+		      condtac; try (solve [destruct ord; ss]); ss.
+		      repeat condtac; ss. i.
+	      inv REL_LE. econs.
       exploit View.join_l. i. erewrite LE in x0.
       exploit View.join_r. i. erewrite LE in x1.
       clear LE. eapply View.join_spec.
@@ -1684,40 +1758,40 @@ Module SimCommon.
         exploit FULFILLABLE1; eauto. i. des.
         unfold prev_released_le_loc in *.
         rewrite REL_GET0 in PREV. inv PREV.
-        econs; ii.
-        + destruct (Loc.eq_dec loc0 l); subst; ss.
-          exploit PLN; eauto. i.
-          exploit PLN0; eauto. i.
-          rewrite x. rewrite x0. ss.
-        + destruct (Loc.eq_dec loc0 l); subst; ss.
-          exploit RLX; eauto. i.
-          exploit RLX0; eauto. i.
-          rewrite x. rewrite x0. ss.
+	        econs; ii.
+	        + destruct (Loc.eq_dec loc0 l); subst; ss.
+	          specialize (PLN _ n).
+	          specialize (PLN0 _ n).
+	          rewrite PLN. rewrite PLN0. ss.
+	        + destruct (Loc.eq_dec loc0 l); subst; ss.
+	          specialize (RLX _ n).
+	          specialize (RLX0 _ n).
+	          rewrite RLX. rewrite RLX0. ss.
       - revert x1. unfold LocFun.add. condtac; ss. i.
         inv SIM. inv LC1. inv TVIEW. inv CUR. inv STRONG. ss.
         exploit View.join_l. i. erewrite x1 in x2.
         exploit View.join_r. i. erewrite x1 in x3.
         inv x2. inv x3. ss.
         exploit FULFILLABLE1; eauto. i. des. inv TVIEW.
-        eapply View.join_spec.
-        + econs; ii.
-          * destruct (Loc.eq_dec loc0 l); subst; ss.
-            exploit PLN; eauto. i.
-            exploit PLN0; eauto. i.
-            rewrite x. rewrite x2. ss.
-          * destruct (Loc.eq_dec loc0 l); subst; ss.
-            exploit RLX; eauto. i.
-            exploit RLX0; eauto. i.
-            rewrite x. rewrite x2. ss.
-        + econs; ss; ii.
-          * specialize (PLN2 loc0). revert PLN2.
-            unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
-            { subst. exploit PLN; eauto. i. rewrite x. ss. }
-            { unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
-          * specialize (RLX2 loc0). revert RLX2.
-            unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
-            { subst. exploit RLX; eauto. i. rewrite x. ss. }
-            { unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
+	        eapply View.join_spec.
+	        + econs; ii.
+	          * destruct (Loc.eq_dec loc0 l); subst; ss.
+	            specialize (PLN _ n).
+	            specialize (PLN0 _ n).
+	            rewrite PLN. rewrite PLN0. ss.
+	          * destruct (Loc.eq_dec loc0 l); subst; ss.
+	            specialize (RLX _ n).
+	            specialize (RLX0 _ n).
+	            rewrite RLX. rewrite RLX0. ss.
+	        + econs; ss; ii.
+	          * specialize (PLN2 loc0). revert PLN2.
+	            unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
+	            { subst. specialize (PLN _ LOC). rewrite PLN. ss. }
+	            { unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
+	          * specialize (RLX2 loc0). revert RLX2.
+	            unfold TimeMap.singleton, LocFun.add. condtac; ss; i.
+	            { subst. specialize (RLX _ LOC). rewrite RLX. ss. }
+	            { unfold LocFun.find, LocFun.init. apply Time.bot_spec. }
     }
     i. des.
     exploit Memory.lower_get0; try exact x0. i. des.
@@ -1726,17 +1800,17 @@ Module SimCommon.
     esplits.
     - econs; eauto; ss. econs 3; eauto.
       econs. unfold TView.write_released.
-      repeat (condtac; ss; try by (destruct ord; ss)).
+	      repeat (condtac; ss; try (solve [destruct ord; ss])).
       unfold TimeMap.join.
       unfold LocFun.add. condtac; ss.
       unfold TimeMap.join.
       unfold TimeMap.singleton, LocFun.add. condtac; ss.
-      eapply Time.join_spec.
-      + unguard. des; ss.
-      + eapply Time.join_spec; try refl.
-        inv LC1. inv TVIEW. inv CUR. ss.
-        exploit RLX; eauto. i. rewrite x.
-        inv WRITABLE. etrans; [|econs; eauto]. refl.
+	      eapply Time.join_spec.
+	      + unguard. des; ss.
+	      + eapply Time.join_spec; try refl.
+	        inv LC1. inv TVIEW. inv CUR. ss.
+	        specialize (RLX _ LOC). rewrite RLX.
+	        inv WRITABLE. etrans; [|econs; eauto]. refl.
     - exploit MemoryReorder.lower_remove_same; try exact x0; eauto. i. des.
       eapply sim_memory_remove; try apply LC1; eauto.
     - unguardH RELEASED_TGT.
@@ -1749,10 +1823,16 @@ Module SimCommon.
         i. des. subst. inv GET_SRC0.
         esplits; eauto. econs. rewrite RELEASED_TGT.
         eapply sim_write_released; eauto. apply LC1.
-      + erewrite Memory.lower_o; eauto. condtac; ss; eauto.
-        des. subst. rewrite GET_TGT in *. inv x.
-        esplits; eauto. econs. rewrite RELEASED_TGT.
-        eapply sim_write_released; eauto. apply LC1.
+	      + erewrite Memory.lower_o; eauto. condtac; ss; eauto.
+	        des. subst.
+	        assert
+	          (EQMSG:
+	             Some (from0, msg_tgt) =
+	             Some (from, Message.concrete val (Some view_tgt))).
+	        { rewrite <- GET_TGT. exact x3. }
+	        inv EQMSG.
+	        esplits; eauto. econs. rewrite RELEASED_TGT.
+	        eapply sim_write_released; eauto. apply LC1.
   Qed.
 
   Lemma write_step
@@ -1821,25 +1901,22 @@ Module SimCommon.
           exploit Memory.remove_get0; try exact MEM3. i. des. congr. }
         i. des.
         rewrite GET in *. inv GET_MEM. ss. }
-      exploit MemoryMerge.promise_write_write; try exact PROMISE; eauto. i.
-      esplits.
-      - econs; eauto.
-        + inv STEP_TGT. eapply sim_writable; eauto. apply LC1.
-        + inv STEP_TGT. ii. destruct msg; ss.
-          inv LC1. inv PROMISES1.
-          exploit SOUND; try exact GET; eauto. i. des. inv MSG.
-          exploit RELEASE; eauto. s. i. subst.
-          inv RELEASED1. ss.
-      - inv STEP_TGT. econs; ss.
-        eapply sim_write_tview; eauto. apply LC1.
-      - by inv STEP_TGT.
-      - ss.
+	      exploit MemoryMerge.promise_write_write; try exact PROMISE; eauto. i.
+	      esplits.
+	      - inv STEP_TGT. econs; eauto.
+	        + inv LC1. eapply sim_writable; eauto.
+	        + first [intros HORD; eapply sim_local_nonsynch_loc; eauto
+	                | eapply sim_local_nonsynch_loc; eauto].
+	      - inv STEP_TGT. econs; ss.
+	        eapply sim_write_tview; eauto. apply LC1.
+	      - inv STEP_TGT; ss.
+	      - ss.
       - s. ii. inv WRITE_SRC. inv PROMISE0. revert GETP.
         erewrite Memory.remove_o; eauto. condtac; ss.
         erewrite Memory.lower_o; eauto. condtac; ss. i.
         guardH o. guardH o0.
         exploit FULFILLABLE2; eauto. i. des. split.
-        + unfold TView.write_tview. condtac; try by destruct ord; ss.
+	        + unfold TView.write_tview. condtac; try (solve [destruct ord; ss]); ss.
           inv TVIEW. econs; ss.
           * unfold LocFun.add. condtac; ss.
             subst. unfold TimeMap.join, TimeMap.singleton, LocFun.add. condtac; subst; ss.
@@ -1871,20 +1948,25 @@ Module SimCommon.
         destruct ord; ss. }
       exploit write_promise_fulfill; eauto. i. des.
       exploit promise_step_release; try exact STEP1; eauto.
-      { exploit Local.write_step_strong_relaxed; eauto; try by destruct ord. i.
-        exploit Local.write_step_non_cancel; eauto. }
+      { split.
+        - eapply Local.write_step_strong_relaxed; eauto.
+          destruct ord; ss.
+        - eapply Local.write_step_non_cancel; eauto. }
       { i. destruct kind_tgt; ss. inv STEP_TGT.
-        hexploit RELEASE; try by destruct ord. i.
+	        assert (NS: Memory.nonsynch_loc loc (Local.promises lc1_tgt)).
+	        { eapply RELEASE; eauto. destruct ord; ss. }
         destruct msg3 as [? []|]; eauto.
         inv WRITE. inv PROMISE.
         exploit Memory.split_get0; try exact PROMISES. i. des.
-        exploit H0; eauto; ss. }
+        exploit NS; eauto; ss. }
       i. des.
       exploit Local.promise_step_future; try exact STEP_SRC; eauto. i. des.
       exploit Local.promise_step_future; try exact STEP1; eauto. i. des.
       dup STEP_SRC. inv STEP_SRC0. clear CLOSED.
-      exploit Memory.promise_get2; try exact PROMISE; try by inv PROMISE. i. des.
-      exploit fulfill_step_release; try exact STEP2; eauto.
+      assert (NCANCEL_PROMISE: Memory.op_kind_is_cancel kind_src = false).
+      { inv PROMISE; ss. }
+      exploit Memory.promise_get2; try exact PROMISE; try exact NCANCEL_PROMISE. i. des.
+      exploit fulfill_step_release; try exact STEP2; try exact GET_PROMISE; eauto.
       { unguard. des; eauto. split; auto. right.
         inv STEP_SRC. inv PROMISE.
         - erewrite Memory.add_o; eauto. condtac; ss; eauto.
@@ -1896,32 +1978,43 @@ Module SimCommon.
         - erewrite Memory.lower_o; eauto. condtac; ss; eauto.
           des. subst. inv MEM. inv LOWER. timetac.
         - erewrite Memory.remove_o; eauto. condtac; ss; eauto. }
-      { destruct ord; ss. }
-      { inv STEP1. ss. }
+      { destruct ord; ss; try congruence. }
+      { unguard. inv STEP1. subst. exact REL. }
       i. des.
-      replace released_src0 with released_src in *; cycle 1.
+      assert (RELSRC_EQ: released_src0 = released_src).
       { inv WRITE_SRC. inv PROMISE0.
         exploit Memory.lower_get0; try exact MEM. i. des.
-        rewrite GET in *. inv GET_MEM. ss. }
-      exploit MemoryMerge.promise_write_write; try exact PROMISE; eauto. i.
-      esplits.
-      - econs; eauto.
-        + inv STEP_TGT. eapply sim_writable; eauto. apply LC1.
-        + inv STEP_TGT. ii. destruct msg; ss.
-          inv LC1. inv PROMISES1.
+        assert (NCANCEL_SRC: Memory.op_kind_is_cancel kind_src = false).
+        { inv PROMISE; ss. }
+        pose proof (Memory.promise_get2 PROMISE NCANCEL_SRC) as GETP_SRC.
+        destruct GETP_SRC as [_ GET_MEM_SRC].
+        rewrite GET in GET_MEM_SRC. inv GET_MEM_SRC. ss. }
+      subst released_src0.
+      pose proof (MemoryMerge.promise_write_write PROMISE WRITE_SRC) as WRITE_SRC_MERGED.
+      eexists. eexists. eexists. eexists. eexists.
+      splits.
+      - eapply Local.write_step_intro.
+        + reflexivity.
+        + inv STEP_TGT. inv LC1. eapply sim_writable; eauto.
+        + exact WRITE_SRC_MERGED.
+        + ii. destruct msg; ss.
+          inv STEP_TGT. inv LC1. inv PROMISES1.
           exploit SOUND; try exact GET; eauto. i. des. inv MSG.
           exploit RELEASE; eauto. s. i. subst.
           inv RELEASED1. ss.
-      - inv STEP_TGT. econs; ss.
+        + reflexivity.
+        + reflexivity.
+      - econs; ss.
+        inv STEP_TGT.
         eapply sim_write_tview; eauto. apply LC1.
-      - by inv STEP_TGT.
+      - inv STEP_TGT; ss.
       - ss.
       - s. ii. inv WRITE_SRC. inv PROMISE0. revert GETP.
         erewrite Memory.remove_o; eauto. condtac; ss.
         erewrite Memory.lower_o; eauto. condtac; ss. i.
         guardH o. guardH o0.
         exploit FULFILLABLE2; eauto. i. des. split.
-        + unfold TView.write_tview. condtac; try by destruct ord; ss.
+        + unfold TView.write_tview. condtac; try (solve [destruct ord; ss]); ss.
           inv TVIEW. econs; ss.
           * unfold LocFun.add. condtac; ss.
             subst. unfold TimeMap.join, TimeMap.singleton, LocFun.add. condtac; subst; ss.
@@ -2014,18 +2107,20 @@ Module SimCommon.
   Proof.
     inv STEP_TGT. esplits.
     - econs; eauto; cycle 1.
-      { i. subst. exploit PROMISES; eauto. i.
+      { i. subst.
+        assert (PROM_BOT: Local.promises lc1_tgt = Memory.bot).
+        { eapply PROMISES; eauto. }
         apply Memory.ext. i. rewrite Memory.bot_get.
         destruct (Loc.eq_dec loc l); subst; eauto.
         inv LC1. inv PROMISES0.
         destruct (Memory.get loc ts (Local.promises lc1_src)) as [[]|] eqn:GETP; ss.
         exploit SOUND; eauto. i. des.
-        rewrite x in *. rewrite Memory.bot_get in *. ss. }
-      ii. hexploit RELEASE; eauto.
+        rewrite PROM_BOT in *. rewrite Memory.bot_get in *. ss. }
+      ii.
       inv LC1. inv PROMISES0. exploit SOUND; eauto.
       { ii. subst. congr. }
       i. des. inv MSG; ss.
-      exploit H0; eauto. i. inv RELEASED; ss.
+      exploit RELEASE; eauto. i. inv RELEASED; ss.
     - econs; try apply LC1; s.
       eapply sim_fence_tview; eauto. apply LC1.
     - eapply sim_write_fence_sc; eauto.
@@ -2057,8 +2152,8 @@ Module SimCommon.
     inv LC1. inv PROMISES0.
     exploit SOUND; eauto. i. des. inv MSG.
     exploit CONSISTENT; eauto. i.
-    inv TVIEW. inv CUR. exploit RLX; eauto. i.
-    rewrite x0. ss.
+    inv TVIEW. inv CUR.
+    specialize (RLX loc LOC). destruct RLX. ss.
   Qed.
 
   Lemma program_step
@@ -2089,14 +2184,26 @@ Module SimCommon.
   Proof.
     unfold ThreadEvent.is_accessing_loc in *.
     inv STEP_TGT; ss.
-    - esplits; eauto.
+    - esplits.
+      + econs.
+      + refl.
+      + refl.
+      + exact LC1.
+      + exact SC1.
+      + exact MEM1.
+      + exact FULFILLABLE1.
     - exploit read_step; eauto. i. des.
-      esplits; [econs 2|..]; eauto.
-    - hexploit write_step; eauto.
-      { unguard. split; eauto. ss.
-        unfold TimeMap.bot. apply Time.bot_spec. }
+      esplits; [eapply Local.step_read; eauto|..]; eauto.
+    - hexploit write_step; try exact LOCAL; eauto.
+      { econs. }
+      { econs. }
+      { econs. }
+      { econs. }
+      { unguard. split.
+        - apply Time.bot_spec.
+        - left. refl. }
       i. des.
-      esplits; [econs 3|..]; eauto.
+      esplits; [eapply Local.step_write; eauto|..]; eauto.
     - exploit read_step; eauto. i. des.
       exploit Local.read_step_future; try exact LOCAL1; eauto. i. des.
       exploit Local.read_step_future; try exact STEP_SRC; eauto. i. des.
@@ -2108,10 +2215,10 @@ Module SimCommon.
         inv CLOSED1_SRC. exploit CLOSED; eauto. i. des.
         inv MSG_TS. etrans; eauto. econs.
         inv LOCAL2. inv WRITE. inv PROMISE; inv MEM.
-        - by inv ADD.
-        - by inv SPLIT.
-        - by inv LOWER.
-        - by inv REMOVE. }
+        - sfby inv ADD.
+        - sfby inv SPLIT.
+        - sfby inv LOWER.
+        - sfby inv REMOVE. }
       i. des.
       esplits; [econs 4|..]; eauto.
     - exploit fence_step; eauto. i. des.
@@ -2130,7 +2237,7 @@ Module SimCommon.
     forall to, Memory.get l to (Local.promises lc1) = Memory.get l to (Local.promises lc2).
   Proof.
     unfold ThreadEvent.is_accessing_loc in *.
-    inv STEP; ss; try by inv LOCAL.
+    inv STEP; ss; try sfby inv LOCAL.
     - i. inv LOCAL. inv WRITE. ss.
       erewrite (@Memory.remove_o promises2); eauto. condtac; ss.
       + des. subst. ss.
@@ -2159,7 +2266,7 @@ Module SimCommon.
     forall to, Memory.get l to mem1 = Memory.get l to mem2.
   Proof.
     unfold ThreadEvent.is_accessing_loc in *.
-    inv STEP; ss; try by inv LOCAL.
+    inv STEP; ss; try sfby inv LOCAL.
     - i. inv LOCAL. inv WRITE. ss.
       inv PROMISE.
       + erewrite (@Memory.add_o mem2); eauto. condtac; ss.

@@ -4,26 +4,26 @@ From Paco Require Import paco.
 From PromisingLib Require Import Basic.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import SimMemory.
-Require Import SimPromises.
-Require Import SimLocal.
-Require Import SimThread.
-Require Import Compatibility.
+Require Import opt.SimMemory.
+Require Import opt.SimPromises.
+Require Import opt.SimLocal.
+Require Import opt.SimThread.
+Require Import opt.Compatibility.
 
-Require Import ReorderStep.
+Require Import opt.ReorderStep.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -130,7 +130,7 @@ Proof.
     + eauto.
     + right. econs; eauto. etrans; eauto.
   - (* load *)
-    exploit sim_local_read; (try by etrans; eauto); eauto; try refl. i. des.
+    exploit sim_local_read; (try sfby etrans; eauto); eauto; try refl. i. des.
     exploit reorder_read_read; try exact READ; try exact STEP_SRC; eauto. i. des.
     esplits.
     + ss.
@@ -147,8 +147,8 @@ Proof.
       * apply RegSet.singleton_spec. eauto.
   - (* update-load *)
     guardH ORDW2.
-    exploit sim_local_read; (try by etrans; eauto); eauto; try refl. i. des.
-    exploit reorder_read_read; try exact READ; try exact STEP_SRC; try by eauto. i. des.
+    exploit sim_local_read; (try sfby etrans; eauto); eauto; try refl. i. des.
+    exploit reorder_read_read; try exact READ; try exact STEP_SRC; try sfby eauto. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.
@@ -169,8 +169,8 @@ Proof.
   - (* store *)
     guardH ORD.
     hexploit sim_local_write_bot; try exact LOCAL1; try exact SC;
-      try exact WF2; try refl; eauto; try by viewtac. i. des.
-    exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try by viewtac. i. des.
+      try exact WF2; try refl; eauto; try viewtac. i. des.
+    exploit reorder_read_write; try exact READ; try exact STEP_SRC; eauto; try viewtac. i. des.
     esplits.
     + ss.
     + econs 2; [|econs 1]. econs.

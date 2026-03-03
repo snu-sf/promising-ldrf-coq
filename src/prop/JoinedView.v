@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,19 +12,19 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Single.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import prop.Single.
 
-Require Import SimMemory.
-Require Import MemoryProps.
+Require Import opt.SimMemory.
+Require Import prop.MemoryProps.
 
 Set Implicit Arguments.
 
@@ -82,8 +82,7 @@ Section JOINED.
     :
       joined_view views (View.join vw0 vw1)
   .
-  Hint Constructors joined_view.
-
+  Hint Constructors joined_view : core.
   Lemma joined_view_join
         views view0 view1
         (JOINED0: joined_view views view0)
@@ -153,8 +152,7 @@ Section JOINED.
     :
       joined_opt_view views None
   .
-  Hint Constructors joined_view.
-
+  Hint Constructors joined_view : core.
   Inductive joined_memory
             (views: Loc.t -> Time.t -> list View.t)
             (mem: Memory.t): Prop :=
@@ -198,6 +196,7 @@ Section JOINED.
     inv MEM. destruct msg as [val [released|]|]; eauto. econs. econs.
     exploit COMPLETE; eauto. i. des.
     eapply joined_view_closed; eauto.
+    econs; eauto. econs; eauto. econs; eauto.
   Qed.
 
   Record max_le_joined_view
@@ -212,8 +211,7 @@ Section JOINED.
                                      (VIEWLE: View.le vw view),
           View.le vw max;
     }.
-  Hint Constructors max_le_joined_view.
-
+  Hint Constructors max_le_joined_view : core.
   Lemma max_le_joined_view_le_le
         views view0 view1 max0 max1
         (MAXLE0: max_le_joined_view views view0 max0)
@@ -276,8 +274,7 @@ Section JOINED.
     :
       max_le_joined_opt_view views None None
   .
-  Hint Constructors max_le_joined_opt_view.
-
+  Hint Constructors max_le_joined_opt_view : core.
   Lemma max_le_joined_opt_view_le_le
         views view0 view1 max0 max1
         (MAXLE0: max_le_joined_opt_view views view0 max0)
@@ -288,6 +285,7 @@ Section JOINED.
   Proof.
     inv MAXLE0; inv MAXLE1; inv VIEWLE; eauto.
     econs. eapply max_le_joined_view_le_le; eauto.
+    all: econs; eauto.
   Qed.
 
   Lemma max_le_joined_opt_view_joined
@@ -333,7 +331,8 @@ Section JOINED.
     destruct view.
     - hexploit (@max_le_joined_view_exists views t); auto. i. des.
       inv MAX. exists (Some max). econs; ss; eauto.
-    - exists None. econs; eauto.
+      econs; eauto.
+    - exists None. econs; eauto. econs; eauto.
   Qed.
 
   Inductive max_le_joined_message
@@ -371,6 +370,7 @@ Section JOINED.
       sim_message max msg.
   Proof.
     inv MAX; eauto. inv MAXLE; eauto. inv MAXLE0; eauto.
+    all: econs; eauto; econs; eauto.
   Qed.
 
   Definition joined_released
@@ -393,7 +393,7 @@ Section JOINED.
     destruct (views0 loc ts) eqn:VIEW; ss.
     exploit VIEWSLE; eauto.
     { erewrite VIEW. ss. }
-    i. rewrite x0. rewrite VIEW. eauto.
+    i. rewrite x1. rewrite VIEW. eauto.
   Qed.
 
   Definition all_join_views (view: View.t) (views: list View.t) :=
@@ -483,8 +483,7 @@ Module JThread.
     :
       step pf e e1 e2 views1 views2
   .
-  Hint Constructors step.
-
+  Hint Constructors step : core.
   Inductive opt_step lang: forall (e:ThreadEvent.t)
                                   (e1 e2:Thread.t lang)
                                   (views1 views2: Loc.t -> Time.t -> list View.t), Prop :=
@@ -496,8 +495,7 @@ Module JThread.
       (STEP: step pf e e1 e2 views1 views2):
       opt_step e e1 e2 views1 views2
   .
-  Hint Constructors opt_step.
-
+  Hint Constructors opt_step : core.
   Lemma step_thread_step lang pf e (e1 e2: Thread.t lang) views1 views2
         (STEP: step pf e e1 e2 views1 views2)
     :
@@ -530,8 +528,7 @@ Module JThread.
     :
       rtc_tau e1 e3 views1 views3
   .
-  Hint Constructors rtc_tau.
-
+  Hint Constructors rtc_tau : core.
   Lemma tau_steps_thread_tau_steps lang (e1 e2: Thread.t lang) views1 views2
         (STEPS: rtc_tau e1 e2 views1 views2)
     :
@@ -614,7 +611,7 @@ Module JThread.
   .
   Proof.
     inv STEP.
-    - esplits; eauto; try by refl.
+    - esplits; eauto; try refl.
     - eapply step_future; eauto.
   Qed.
 
@@ -640,9 +637,9 @@ Module JThread.
   .
   Proof.
     ginduction STEPS; i.
-    - splits; eauto; try by refl.
+    - splits; eauto; try refl.
     - exploit step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. splits; auto; try by (etrans; eauto).
+      exploit IHSTEPS; eauto. i. des. splits; auto; try (etrans; eauto).
   Qed.
 
   Inductive reserve_step (views: Loc.t -> Time.t -> list View.t)
@@ -653,8 +650,7 @@ Module JThread.
     :
       reserve_step views e1 e2
   .
-  Hint Constructors reserve_step.
-
+  Hint Constructors reserve_step : core.
   Inductive cancel_step (views: Loc.t -> Time.t -> list View.t)
             lang (e1 e2:Thread.t lang): Prop :=
   | cancel_step_intro
@@ -663,8 +659,7 @@ Module JThread.
     :
       cancel_step views e1 e2
   .
-  Hint Constructors cancel_step.
-
+  Hint Constructors cancel_step : core.
   Lemma rtc_reserve_step_rtc_tau lang th0 th1 views
         (STEPS: rtc (@reserve_step views lang) th0 th1)
     :
@@ -701,9 +696,9 @@ Module JThread.
   .
   Proof.
     ginduction STEPS; i.
-    - splits; eauto; try by refl.
+    - splits; eauto; try refl.
     - inv H. exploit step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. splits; auto; try by (etrans; eauto).
+      exploit IHSTEPS; eauto. i. des. splits; auto; try (etrans; eauto).
   Qed.
 
   Lemma rtc_cancel_step_future lang th0 th1 views
@@ -726,9 +721,9 @@ Module JThread.
   .
   Proof.
     ginduction STEPS; i.
-    - splits; eauto; try by refl.
+    - splits; eauto; try refl.
     - inv H. exploit step_future; eauto. i. des.
-      exploit IHSTEPS; eauto. i. des. splits; auto; try by (etrans; eauto).
+      exploit IHSTEPS; eauto. i. des. splits; auto; try (etrans; eauto).
   Qed.
 
 End JThread.
@@ -748,8 +743,7 @@ Module JConfiguration.
     :
       step (ThreadEvent.get_machine_event e) tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st3, lc3) (Configuration.threads c1)) sc3 memory3) views1 views3
   .
-  Hint Constructors step.
-
+  Hint Constructors step : core.
   Inductive opt_step: forall (e:MachineEvent.t) (tid:Ident.t) (c1 c2:Configuration.t)
                              (views1 views2: Loc.t -> Time.t -> list View.t), Prop :=
   | opt_step_some
@@ -761,8 +755,7 @@ Module JConfiguration.
       tid c views:
       opt_step MachineEvent.silent tid c c views views
   .
-  Hint Constructors opt_step.
-
+  Hint Constructors opt_step : core.
   Inductive steps: forall (c1 c2: Configuration.t) (views1 views2: Loc.t -> Time.t -> list View.t), Prop :=
   | steps_refl
       c views:
@@ -773,8 +766,7 @@ Module JConfiguration.
       (STEPS: steps c2 c3 views2 views3):
       steps c1 c3 views1 views3
   .
-  Hint Constructors steps.
-
+  Hint Constructors steps : core.
   Lemma step_configuration_step e tid c1 c2 views1 views2
         (STEP: step e tid c1 c2 views1 views2)
     :
@@ -894,8 +886,7 @@ Module JConfiguration.
       (CONSISTENT: e <> ThreadEvent.failure -> JThread.consistent (Thread.mk _ st4 lc4 sc4 memory4) views2):
       single_step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4) views1 views2
   .
-  Hint Constructors single_step.
-
+  Hint Constructors single_step : core.
   Inductive machine_single_step: forall (e:MachineEvent.t) (tid:Ident.t) (c1 c2:Configuration.t)
                                  (views1 views2: Loc.t -> Time.t -> list View.t), Prop :=
   | machine_single_step_intro
@@ -904,8 +895,7 @@ Module JConfiguration.
     :
       machine_single_step (ThreadEvent.get_machine_event e) tid c1 c2 views1 views2
   .
-  Hint Constructors machine_single_step.
-
+  Hint Constructors machine_single_step : core.
   Lemma single_step_configuration_step e tid c1 c2 views1 views2
         (STEP: single_step e tid c1 c2 views1 views2)
     :
@@ -972,8 +962,7 @@ Module JConfiguration.
       (STEPS: single_steps c2 c3 views2 views3):
       single_steps c1 c3 views1 views3
   .
-  Hint Constructors single_steps.
-
+  Hint Constructors single_steps : core.
   Lemma single_steps_future
         c1 c2 views1 views2
         (STEPS: single_steps c1 c2 views1 views2)
@@ -1013,8 +1002,7 @@ Module JSim.
     :
       sim_op_kind Memory.op_kind_cancel Memory.op_kind_cancel
   .
-  Hint Constructors sim_op_kind.
-
+  Hint Constructors sim_op_kind : core.
   Global Program Instance sim_op_kind_PreOrder: PreOrder sim_op_kind.
   Next Obligation. ii. destruct x; econs; eauto; refl. Qed.
   Next Obligation. ii. inv H; inv H0; econs; eauto; etrans; eauto. Qed.
@@ -1073,8 +1061,7 @@ Module JSim.
         ThreadEvent.failure
         ThreadEvent.failure
   .
-  Hint Constructors sim_event.
-
+  Hint Constructors sim_event : core.
   Global Program Instance sim_event_PreOrder: PreOrder sim_event.
   Next Obligation. ii. destruct x; econs; eauto; refl. Qed.
   Next Obligation. ii. inv H; inv H0; econs; eauto; etrans; eauto. Qed.
@@ -1122,8 +1109,7 @@ Module JSim.
         None
         None
   .
-  Hint Constructors joined_promise_content.
-
+  Hint Constructors joined_promise_content : core.
   Definition sim_joined_promises (views: Loc.t -> Time.t -> list View.t)
              (prom_src prom_tgt: Memory.t): Prop :=
     forall loc ts,
@@ -1138,7 +1124,7 @@ Module JSim.
   Proof.
     ii. specialize (PROM loc ts). inv PROM; eauto. des.
     { clarify. econs; eauto. econs. }
-    { exploit VIEWSLE; eauto. i. rewrite x. auto. }
+    { exploit VIEWSLE; eauto. i. rewrite x0. auto. }
   Qed.
 
   Inductive sim_local (views: Loc.t -> Time.t -> list View.t):
@@ -1153,8 +1139,7 @@ Module JSim.
         (Local.mk vw_src prom_src)
         (Local.mk vw_tgt prom_tgt)
   .
-  Hint Constructors sim_local.
-
+  Hint Constructors sim_local : core.
   Lemma sim_local_le
         lc_src lc_tgt views0 views1
         (SIM: sim_local views0 lc_src lc_tgt)
@@ -1177,8 +1162,7 @@ Module JSim.
         (existT _ lang st, lc_src)
         (existT _ lang st, lc_tgt)
   .
-  Hint Constructors sim_statelocal.
-
+  Hint Constructors sim_statelocal : core.
   Lemma sim_statelocal_le
         stlc_src stlc_tgt views0 views1
         (SIM: sim_statelocal views0 stlc_src stlc_tgt)
@@ -1204,8 +1188,7 @@ Module JSim.
         (Thread.mk lang st lc_src sc_src mem_src)
         (Thread.mk lang st lc_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_thread.
-
+  Hint Constructors sim_thread : core.
   Lemma sim_local_read
         views
         lc1_src mem1_src
@@ -1299,10 +1282,11 @@ Module JSim.
   Proof.
     inv STEP_TGT. esplits.
     - econs; eauto.
-      + i. eapply sim_local_nonsynch; eauto.
-      + i. subst. destruct ordw_tgt; ss.
-        specialize (PROMISES eq_refl).
-        eapply sim_local_memory_bot; eauto.
+      all: i; first [eapply sim_local_nonsynch; eauto |
+                      (subst; destruct ordw_tgt; ss;
+                       specialize (PROMISES eq_refl);
+                       eapply sim_local_memory_bot; eauto)].
+      apply RELEASE. etrans; eauto.
     - inv LOCAL1. inv WF1_SRC. inv WF1_TGT. econs.
       + eapply TViewFacts.write_fence_tview_mon; eauto.
         * eapply TViewFacts.read_fence_tview_mon; eauto.
@@ -1342,6 +1326,7 @@ Module JSim.
   Proof.
     inv STEP_TGT.
     hexploit sim_local_promise_consistent; eauto.
+    econs; eauto.
   Qed.
 
   Lemma sim_message_to msg_src msg_tgt loc to
@@ -1702,8 +1687,11 @@ Module JSim.
 
       assert (RELEASEDLE: View.opt_le max released_src).
       { eapply max_le_joined_opt_view_le_le; eauto. }
-      hexploit (@Memory.lower_exists prom_src loc from to (Message.concrete val released_src) (Message.concrete val max)); auto.
-      { econs. auto. }
+      hexploit (@Memory.lower_exists prom_src loc from to (Message.concrete val released_src) (Message.concrete val max)).
+      { eauto. }
+      { eauto. }
+      { econs; eauto. }
+      { econs; eauto. }
       intros [prom2_src PROMISES_SRC].
       hexploit (@Memory.lower_exists_le prom_src mem1_src loc from to (Message.concrete val released_src) (Message.concrete val max)); eauto.
       { inv WF1_SRC. auto. }
@@ -1772,7 +1760,7 @@ Module JSim.
           i. eapply Memory.cancel_closed_view; eauto. }
 
       exists Message.reserve, views1. esplits.
-      { econs; eauto. }
+      { econs; [econs 4; eauto | econs | ss]. }
       { econs; eauto.
         - ii. erewrite (@Memory.remove_o prom2_src); eauto.
           erewrite (@Memory.remove_o promises2); eauto. des_ifs.
@@ -1958,8 +1946,8 @@ Module JSim.
       hexploit MemoryMerge.MemoryMerge.add_remove; try apply REMOVE; eauto.
       i. subst.
 
-      hexploit TViewFacts.op_closed_tview; try apply SC1_SRC; eauto.
-      instantiate (1:=ord_src). intros RELEASED_CLOSED.
+      assert (RELEASED_CLOSED: TView.closed (TView.write_tview (Local.tview lc1_src) sc1_src loc to ord_src) mem2_src).
+      { eapply TViewFacts.op_closed_tview; try apply SC1_SRC; eauto. econs; eauto. }
 
       assert (JOINMEM2: joined_memory views2 mem2_src).
       { inv JOINMEM1. econs.
@@ -2012,6 +2000,7 @@ Module JSim.
         + econs; eauto. econs; eauto.
           eapply sim_message_to; eauto.
         + i. eapply sim_local_nonsynch_loc; eauto.
+          eapply RELEASE. etrans; eauto.
       - inv LOCAL1. econs.
         + inv WF1_TGT. eapply TViewFacts.write_tview_mon; eauto.
         + ii. unfold views2.
@@ -2174,6 +2163,7 @@ Module JSim.
           { eapply sim_message_to; eauto. }
           { subst. inv SIMMSG0. eauto. }
         + i. eapply sim_local_nonsynch_loc; eauto.
+          eapply RELEASE. etrans; eauto.
       - inv LOCAL1. econs.
         + inv WF1_TGT. eapply TViewFacts.write_tview_mon; eauto.
         + ii. unfold views2.
@@ -2298,6 +2288,7 @@ Module JSim.
         + econs; eauto. econs 3; eauto.
           eapply sim_message_to; eauto.
         + i. eapply sim_local_nonsynch_loc; eauto.
+          eapply RELEASE. etrans; eauto.
       - econs.
         + inv WF1_TGT. eapply TViewFacts.write_tview_mon; eauto.
         + ii. erewrite (@Memory.remove_o prom2_src); eauto.
@@ -2375,7 +2366,7 @@ Module JSim.
     - inv STEP0. inv LOCAL0.
       + esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; eauto. econs. }
           { ss. }
           { ss. }
           { ss. }
@@ -2388,7 +2379,7 @@ Module JSim.
         { refl. } i. des.
         exists (ThreadEvent.read loc ts val released_src ord). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { ss. }
           { ss. }
@@ -2397,12 +2388,14 @@ Module JSim.
         * ss.
         * eauto.
 
-      + hexploit sim_local_write; eauto.
-        { econs. }
-        { refl. } i. des.
+      + hexploit sim_local_write.
+        all: try solve [eauto].
+        all: try solve [econs].
+        all: try solve [refl].
+        intros [released_src WRITE_RES]. des.
         exists (ThreadEvent.write loc from to val released_src ord). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { eapply VIEWSLE. }
           { ss. }
@@ -2419,7 +2412,7 @@ Module JSim.
         { refl. } i. des.
         exists (ThreadEvent.update loc tsr tsw valr valw released_src released_src0 ordr ordw). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { eapply VIEWSLE. }
           { ss. }
@@ -2433,7 +2426,7 @@ Module JSim.
         { refl. } i. des.
         exists (ThreadEvent.fence ordr ordw). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { ss. }
           { ss. }
@@ -2447,7 +2440,7 @@ Module JSim.
         { refl. } i. des.
         exists (ThreadEvent.syscall e). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { ss. }
           { ss. }
@@ -2459,7 +2452,7 @@ Module JSim.
       + hexploit sim_local_failure; eauto.  i. des.
         exists (ThreadEvent.failure). esplits.
         * econs.
-          { econs 2; eauto. }
+          { econs 2. econs; [eauto|econs; eauto]. }
           { ss. }
           { ss. }
           { ss. }
@@ -2493,7 +2486,7 @@ Module JSim.
   .
   Proof.
     inv STEP.
-    - esplits; eauto.
+    - esplits; [econs 1 | eauto | eauto].
     - exploit sim_thread_step; eauto. i. des. esplits.
       + econs 2; eauto.
       + eauto.
@@ -2704,8 +2697,7 @@ Module JSim.
         (Configuration.mk ths_src sc_src mem_src)
         (Configuration.mk ths_tgt sc_tgt mem_tgt)
   .
-  Hint Constructors sim_configuration.
-
+  Hint Constructors sim_configuration : core.
   Lemma joined_memory_cap views mem cap
         (JOINED: joined_memory views mem)
         (CAP: Memory.cap mem cap)
@@ -2956,6 +2948,7 @@ Module JSim.
     inv STEP. exploit single_step_sim_configuration; eauto. i. des.
     esplits; eauto.
     erewrite <- sim_event_machine_event; eauto.
+    econs; eauto.
   Qed.
 
   Require Import Behavior.

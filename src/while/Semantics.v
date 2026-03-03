@@ -1,5 +1,5 @@
-Require Import RelationClasses.
-Require Import List.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import List.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -8,8 +8,8 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import Axioms.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Syntax.
+Require Import lang.Event.
+Require Import while.Syntax.
 
 Set Implicit Arguments.
 
@@ -274,7 +274,7 @@ Module RegFile.
       <<EVAL: RegFile.eval_instr rf1 instr_src e_src rf2>> /\
       <<ORD: ProgramEvent.ord e_src e_tgt>>.
   Proof.
-    inv ORD; inv EVAL; esplits; try by repeat (econs; eauto).
+    inv ORD; inv EVAL; esplits; try (repeat (econs; eauto); done).
   Qed.
 End RegFile.
 

@@ -1,6 +1,6 @@
-Require Import RelationClasses.
+From Stdlib Require Import RelationClasses.
 Require Import Decidable.
-Require Import Coq.Lists.ListDec.
+From Stdlib Require Import Lists.ListDec.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -11,9 +11,9 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
 
 Set Implicit Arguments.
 
@@ -23,8 +23,7 @@ Module Message.
   | concrete (val: Const.t) (released: option View.t)
   | reserve
   .
-  Hint Constructors t.
-
+  Hint Constructors t : core.
   Definition elt: t := concrete 0 None.
 
   Inductive le : t -> t -> Prop :=
@@ -36,9 +35,8 @@ Module Message.
       msg:
       le msg reserve
   .
-  Hint Constructors le.
-
-  Program Instance le_PreOrder: PreOrder le.
+  Hint Constructors le : core.
+  Global Program Instance le_PreOrder: PreOrder le.
   Next Obligation.
     ii. destruct x; econs. refl.
   Qed.
@@ -65,7 +63,7 @@ Module Message.
   .
 
   Definition elt_wf: wf elt.
-  Proof. econs; ss. Qed.
+  Proof. econs; econs. Qed.
 
   Definition is_reserve (msg: t): bool :=
     match msg with
@@ -99,8 +97,7 @@ Module Cell.
                      (NEQ: to1 <> to2),
             Interval.disjoint (from1, to1) (from2, to2))
     .
-    Hint Constructors wf.
-
+    Hint Constructors wf : core.
     Definition bot: t := DOMap.empty _.
 
     Lemma bot_wf: wf bot.
@@ -162,8 +159,7 @@ Module Cell.
         (MSG_WF: Message.wf msg)
         (CELL2: cell2 = DOMap.add to (from, msg) cell1):
         add cell1 from to msg cell2.
-    Hint Constructors add.
-
+    Hint Constructors add : core.
     Lemma add_o
           cell2 cell1 from to msg
           t
@@ -209,8 +205,7 @@ Module Cell.
         (CELL2: cell2 = DOMap.add ts2 (ts1, msg2)
                                   (DOMap.add ts3 (ts2, msg3) cell1))
     .
-    Hint Constructors split.
-
+    Hint Constructors split : core.
     Lemma split_o
           cell2 cell1 ts1 ts2 ts3 msg2 msg3
           t
@@ -250,21 +245,21 @@ Module Cell.
         + inv GET1.
           inv SPLIT. hexploit DISJOINT; try exact n0; eauto. i.
           symmetry in H. eapply Interval.le_disjoint; eauto.
-          econs; [refl|by left].
+          econs; [refl|sfby left].
         + inv GET1. inv GET2.
           symmetry. eapply Interval.disjoint_imm.
         + inv GET1.
           inv SPLIT. hexploit DISJOINT; try exact NEQ; eauto. i.
           eapply Interval.le_disjoint; eauto.
-          econs; [by left|refl].
+          econs; [sfby left|refl].
         + inv GET2.
           inv SPLIT. hexploit DISJOINT; try exact n0; eauto. i.
           symmetry in H. symmetry. eapply Interval.le_disjoint; eauto.
-          econs; [refl|by left].
+          econs; [refl|sfby left].
         + inv GET2.
           inv SPLIT. hexploit DISJOINT; try exact n0; eauto. i.
           symmetry in H. symmetry. eapply Interval.le_disjoint; eauto.
-          econs; [by left|refl].
+          econs; [sfby left|refl].
         + eapply DISJOINT; eauto.
     Qed.
 
@@ -276,8 +271,7 @@ Module Cell.
         (MSG_LE: Message.le msg2 msg1)
         (CELL2: cell2 = DOMap.add to (from, msg2) cell1)
     .
-    Hint Constructors lower.
-
+    Hint Constructors lower : core.
     Lemma lower_o
           cell2 cell1 from to msg1 msg2
           t
@@ -319,8 +313,7 @@ Module Cell.
         (GET: DOMap.find to cell1 = Some (from, msg))
         (CELL2: cell2 = DOMap.remove to cell1)
     .
-    Hint Constructors remove.
-
+    Hint Constructors remove : core.
     Lemma remove_o
           cell2 cell1 from to msg
           t
@@ -376,7 +369,7 @@ Module Cell.
     (from = Time.bot /\ to = Time.bot) \/ Time.lt from to.
   Proof.
     destruct cell. unfold get in *. ss.
-    inv WF0. exploit VOLUME; eauto. i. des.
+    inv WF0. exploit VOLUME; eauto. intro x. des.
     - inv x. auto.
     - generalize (Time.le_lteq from to). i. des. auto.
   Qed.
@@ -537,9 +530,10 @@ Module Cell.
         (WF: Message.wf msg):
     exists cell2, add cell1 from to msg cell2.
   Proof.
-    destruct cell1. eexists (mk _). econs; s; eauto.
-    Grab Existential Variables.
-    eapply Raw.add_wf; eauto.
+    destruct cell1.
+    assert (ADD: Raw.add raw0 from to msg (DOMap.add to (from, msg) raw0)).
+    { econs; s; eauto. }
+    exists {| raw := DOMap.add to (from, msg) raw0; WF := Raw.add_wf ADD WF0 |}. exact ADD.
   Qed.
 
   Lemma add_exists_max_ts
@@ -572,9 +566,13 @@ Module Cell.
         (REL_WF: Message.wf msg2):
     exists cell2, split cell1 ts1 ts2 ts3 msg2 msg3 cell2.
   Proof.
-    destruct cell1. eexists (mk _). econs; s; eauto.
-  Grab Existential Variables.
-    eapply Raw.split_wf; eauto.
+    destruct cell1.
+    assert (SPLIT: Raw.split raw0 ts1 ts2 ts3 msg2 msg3
+                     (DOMap.add ts2 (ts1, msg2) (DOMap.add ts3 (ts2, msg3) raw0))).
+    { econs; s; eauto. }
+    exists {| raw := DOMap.add ts2 (ts1, msg2) (DOMap.add ts3 (ts2, msg3) raw0);
+              WF := Raw.split_wf SPLIT WF0 |}.
+    exact SPLIT.
   Qed.
 
   Lemma split_exists_le
@@ -594,9 +592,11 @@ Module Cell.
         (REL_LE: Message.le msg2 msg1):
     exists cell2, lower cell1 from to msg1 msg2 cell2.
   Proof.
-    destruct cell1. eexists (mk _). unfold lower. econs; eauto. ss.
-  Grab Existential Variables.
-    eapply Raw.lower_wf; eauto.
+    destruct cell1.
+    assert (LOWER: Raw.lower raw0 from to msg1 msg2 (DOMap.add to (from, msg2) raw0)).
+    { econs; eauto. }
+    exists {| raw := DOMap.add to (from, msg2) raw0; WF := Raw.lower_wf LOWER WF0 REL_WF |}.
+    exact LOWER.
   Qed.
 
   Lemma lower_exists_le
@@ -608,7 +608,7 @@ Module Cell.
     inv LOWER. apply lower_exists; auto.
   Qed.
 
-  
+
   (* Lemmas on add, split, lower & remove *)
 
   Lemma add_get0
@@ -622,7 +622,7 @@ Module Cell.
       exfalso. exploit DISJOINT; eauto.
       + apply Interval.mem_ub. auto.
       + apply Interval.mem_ub.
-        destruct (Cell.WF cell1). exploit VOLUME; eauto. i. des; ss.
+        destruct (Cell.WF cell1). exploit VOLUME; eauto. intro x. des; ss.
         inv x. inv TO.
     - rewrite CELL2, DOMap.gsspec. condtac; ss.
   Qed.
@@ -641,7 +641,7 @@ Module Cell.
       + apply X.
       + apply GET2.
       + ii. subst. eapply Time.lt_strorder. eauto.
-      + apply Interval.mem_ub. exploit VOLUME; eauto. i. des; auto.
+      + apply Interval.mem_ub. exploit VOLUME; eauto. intro x. des; auto.
         inv x. inv TS12.
       + econs; ss. left. auto.
     - unfold get. rewrite CELL2. rewrite ? DOMap.gsspec.
@@ -752,12 +752,11 @@ Module Cell.
         (GET: get to cell1 = Some (from, msg)):
     exists cell2, remove cell1 from to msg cell2.
   Proof.
-    eexists (mk _). destruct cell1. ss.
-    Grab Existential Variables.
-    { eapply Raw.remove_wf.
-      - econs; eauto.
-      - apply WF.
-    }
+    destruct cell1.
+    assert (REMOVE: Raw.remove raw0 from to msg (DOMap.remove to raw0)).
+    { econs; eauto. }
+    exists {| raw := DOMap.remove to raw0; WF := Raw.remove_wf REMOVE WF0 |}.
+    exact REMOVE.
   Qed.
 
   Lemma get_opt_wf
@@ -798,7 +797,7 @@ Module Cell.
     destruct p as [t1 a1]. ss. des.
     - inv INHABITED2. destruct l.
       + esplits; eauto. i. des; inv IN. refl.
-      + exploit (IHn t0 a ((t0, a)::l)); auto; try by econs.
+      + exploit (IHn t0 a ((t0, a)::l)); auto; try sfby econs.
         i. des. destruct p as [new_t new_a]. ss.
         destruct (f new_a) eqn:FNEW; cycle 1.
         { esplits; try exact x0.
@@ -914,7 +913,7 @@ Module Cell.
     destruct p as [t1 a1]. ss. des.
     - inv INHABITED2. destruct l.
       + esplits; eauto. i. des; inv IN. refl.
-      + exploit (IHn t0 a ((t0, a)::l)); auto; try by econs.
+      + exploit (IHn t0 a ((t0, a)::l)); auto; try sfby econs.
         i. des. destruct p as [new_t new_a]. ss.
         destruct (f new_a) eqn:FNEW; cycle 1.
         { esplits; try exact x0.
@@ -1050,34 +1049,34 @@ Module Cell.
     - exploit IHl; eauto. i. des.
       + subst. left. split; auto. ii. des.
         * subst. timetac.
-        * eapply x0; eauto.
+        * eapply x1; eauto.
       + right. splits; eauto. ii. des.
         * subst. timetac.
-        * eapply x1; eauto.
+        * eapply x2; eauto.
     - destruct init0.
       + revert NEXT. condtac; ss; i.
         * exploit IHl; eauto. i. des.
-          { inv x. left. split; auto. ii. des.
+          { inv x0. left. split; auto. ii. des.
             - subst. timetac.
-            - eapply x0; eauto. }
+            - eapply x1; eauto. }
           { right. splits; eauto. ii. des.
             - subst. exploit next_le; eauto. i.
               rewrite l1 in x3. timetac.
-            - eapply x1; eauto. }
+            - eapply x2; eauto. }
         * exploit IHl; eauto. i. des.
-          { inv x. right. splits; eauto. ii. des.
+          { inv x0. right. splits; eauto. ii. des.
             - subst. timetac.
-            - eapply x0; eauto. }
+            - eapply x1; eauto. }
           { right. splits; eauto. ii. des.
             - subst. exploit next_le; eauto. i. timetac.
-            - eapply x1; eauto. }
+            - eapply x2; eauto. }
       + right. exploit IHl; eauto. i. des.
-        * inv x. esplits; eauto. ii. des.
+        * inv x0. esplits; eauto. ii. des.
           { subst. timetac. }
-          { eapply x0; eauto. }
+          { eapply x1; eauto. }
         * esplits; eauto. ii. des.
           { subst. exploit next_le; eauto. i. timetac. }
-          { eapply x1; eauto. }
+          { eapply x2; eauto. }
   Qed.
 
   Lemma next_spec_Some
@@ -1272,14 +1271,14 @@ Module Cell.
     { exists cell1. econs; ss; i. congr. }
     exploit IHdom; eauto. i. des. clear IHdom.
     destruct (In_decidable time_decidable a dom).
-    { exists cell2. inv x. econs; ii; eauto.
+    { exists cell2. inv x0. econs; ii; eauto.
       - inv IN; eauto.
       - inv IN; eauto.
       - exploit COMPLETE; eauto. i. des.
         split; eauto. econs 2; eauto.
     }
     destruct (get a cell1) as [[from msg]|] eqn:GET1; cycle 1.
-    { exists cell2. inv x. econs; ii; eauto.
+    { exists cell2. inv x0. econs; ii; eauto.
       - inv IN; eauto. inv ADJ. congr.
       - inv IN; eauto.
         exploit max_ts_spec; eauto. i. des. congr.
@@ -1291,7 +1290,7 @@ Module Cell.
     { exploit adjacent_exists; try exact GET1; ss. i. des.
       exploit adjacent_ts; eauto. i. inv x2; cycle 1.
       { inv H1.
-        exists cell2. inv x. econs; ii; eauto.
+        exists cell2. inv x0. econs; ii; eauto.
         - inv IN; eauto.
           exploit adjacent_inj; [exact x1|exact ADJ|..]. i. des. subst.
           timetac.
@@ -1300,11 +1299,11 @@ Module Cell.
           split; eauto. econs 2; eauto.
       }
       exploit (@add_exists cell2 a from2 Message.reserve); ii.
-      { inv x. inv x1. inv LHS. inv RHS. ss.
+      { inv x0. inv x1. inv LHS. inv RHS. ss.
         clear MIDDLE BACK.
         destruct (get to0 cell1) as [[]|] eqn:GET4.
         - exploit SOUND; try exact GET4. i.
-          rewrite x in *. inv GET2.
+          rewrite x1 in *. inv GET2.
           destruct (Time.le_lt_dec to0 from2).
           { exploit (EMPTY to0); try congr.
             eapply TimeFacts.lt_le_lt; try exact FROM; ss. }
@@ -1321,14 +1320,14 @@ Module Cell.
               etrans; try exact TO. econs. ss.
             * econs. ss.
         - exploit COMPLETE; try exact GET2; eauto. i. des.
-          cut (from1 = a); try by (i; subst; ss).
+          cut (from1 = a); try sfby (i; subst; ss).
           clear COMPLETE.
           destruct (Time.le_lt_dec from1 a).
-          + inv l; try by (inv H2; ss).
+          + inv l; try sfby (inv H2; ss).
             exploit SOUND; try exact GET0. i.
-            exploit get_ts; try exact x2. i. des.
+            exploit get_ts; try exact x3. i. des.
             { subst. inv H2. }
-            exploit get_disjoint; [exact x2|exact GET2|..]. i. des.
+            exploit get_disjoint; [exact x3|exact GET2|..]. i. des.
             { subst. timetac. }
             exfalso.
             apply (x5 a); econs; ss; try refl.
@@ -1339,7 +1338,7 @@ Module Cell.
       { ss. }
       { econs. }
       des.
-      exists cell0. inv x. econs; ii; ss.
+      exists cell0. inv x0. econs; ii; ss.
       - exploit SOUND; eauto. i.
         eapply add_get1; eauto.
       - exploit add_get0; eauto. i. des.
@@ -1358,34 +1357,34 @@ Module Cell.
     }
     inv H0. clear from0 msg0 GET.
     exploit (@add_exists cell2 (max_ts cell1) (Time.incr (max_ts cell1)) Message.reserve); ii.
-    { inv x. inv LHS. inv RHS. ss.
+    { inv x0. inv LHS. inv RHS. ss.
       destruct (get to2 cell1) as [[]|] eqn:GET3.
       { exploit SOUND; eauto. i.
-        rewrite x in *. inv GET2.
+        rewrite x1 in *. inv GET2.
         exploit max_ts_spec; try exact GET3. i. des.
         exploit TimeFacts.le_lt_lt; try exact FROM; try exact MAX. i.
         timetac. }
       exploit COMPLETE; eauto. i. des.
-      cut (from2 = max_ts cell1); try by (i; subst; ss).
+      cut (from2 = max_ts cell1); try sfby (i; subst; ss).
       destruct (Time.le_lt_dec from2 (max_ts cell1)).
-      - inv l; try by (inv H0; ss).
+      - inv l; try sfby (inv H0; ss).
         exploit SOUND; try exact GET1. i.
-        exploit get_ts; try exact x2. i. des.
-        { subst. rewrite x3 in *. inv H0. }
+        exploit get_ts; try exact x3. i. des.
+        { subst. rewrite x2 in *. inv H0. }
         exploit get_ts; try exact GET2. i. des.
         { subst. timetac. }
-        exploit get_disjoint; [exact x2|exact GET2|..]. i. des.
+        exploit get_disjoint; [exact x3|exact GET2|..]. i. des.
         { subst. timetac. }
         exfalso.
         apply (x6 (max_ts cell1)); econs; ss; try refl.
         econs. eapply TimeFacts.lt_le_lt; try exact FROM. ss.
-      - exploit max_ts_spec; try exact x1. i. des.
+      - exploit max_ts_spec; try exact x0. i. des.
         timetac.
     }
     { apply Time.incr_spec. }
     { econs. }
     des.
-    exists cell0. inv x. econs; ii; ss; eauto.
+    exists cell0. inv x0. econs; ii; ss; eauto.
     - exploit SOUND; eauto. i.
       eapply add_get1; eauto.
     - exploit add_get0; eauto. i. des.

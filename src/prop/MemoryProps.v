@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import RelationClasses.
-Require Import Program.
+From Stdlib Require Import Lia.
+From Stdlib Require Import RelationClasses.
+From Stdlib Require Import Program.
 
 From Paco Require Import paco.
 From sflib Require Import sflib.
@@ -11,23 +11,23 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import Language.
 From PromisingLib Require Import Loc.
 
-Require Import Time.
-Require Import Event.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Behavior.
-Require Import Progress.
+Require Import lang.Time.
+Require Import lang.Event.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Behavior.
+Require Import lang.Progress.
 
-Require Import PromiseConsistent.
-Require Import MemoryMerge.
-Require Import Cover.
-Require Import Pred.
-Require Import Trace.
+Require Import prop.PromiseConsistent.
+Require Import prop.MemoryMerge.
+Require Import prop.Cover.
+Require Import prop.Pred.
+Require Import prop.Trace.
 
 
 Set Implicit Arguments.
@@ -270,8 +270,7 @@ Section CELL.
     :
       times_sorted (hd :: tl)
   .
-  Hint Constructors times_sorted.
-
+  Hint Constructors times_sorted : core.
   Fixpoint insert (to: Time.t) (l: list Time.t): list Time.t :=
     match l with
     | [] => [to]
@@ -498,7 +497,10 @@ Section CELL.
       + des.
         * destruct (Time.le_lt_dec to a).
           { left. exists a. esplits; ss; eauto.
-            i. des; clarify; eauto. refl. }
+            i. des; clarify.
+            { refl. }
+            { exploit GREATEST; eauto. i. etrans; eauto. }
+          }
           { left. exists to. esplits; ss; eauto.
             i. des; clarify; eauto. left. eauto. }
         * left. exists a. esplits; ss; eauto.
@@ -552,7 +554,9 @@ Section CELL.
       + des.
         * destruct (Time.le_lt_dec a to).
           { left. exists a. esplits; ss; eauto.
-            i. des; clarify; eauto. refl. }
+            i. des; clarify; eauto. refl.
+            exploit LEAST. exact IN0. exact SAT0.
+            etrans; eauto. }
           { left. exists to. esplits; ss; eauto.
             i. des; clarify; eauto. left. eauto. }
         * left. exists a. esplits; ss; eauto.
@@ -719,7 +723,7 @@ Section MEMORYLEMMAS.
         * exfalso. eapply Time.lt_strorder.
           eapply TimeFacts.lt_le_lt; eauto. eapply Time.bot_spec.
         * hexploit (Time.bot_spec from1). i.
-          destruct H; eauto.
+          destruct H; eauto; etrans; eauto.
         * eapply disjoint_equivalent2 in x0. des; clarify.
           unfold Time.meet, Time.join in *. des_ifs; eauto.
           { destruct l; eauto. destruct H; eauto. clarify.
@@ -729,7 +733,8 @@ Section MEMORYLEMMAS.
           { exfalso. eapply Time.lt_strorder.
             eapply TimeFacts.le_lt_lt; eauto. }
           { exfalso. eapply Time.lt_strorder.
-            eapply TimeFacts.le_lt_lt; eauto. }
+            eapply TimeFacts.le_lt_lt; eauto.
+            etrans; eauto. }
   Qed.
 
   Lemma memory_get_from_mon mem loc from0 from1 to0 to1 msg0 msg1
@@ -958,7 +963,7 @@ Section MEMORYLEMMAS.
     i. des. exists mem2.
     exploit Memory.add_exists_le; eauto. i. des.
     econs.
-    - econs; eauto; ss.
+    - econs; eauto; ss. econs; eauto.
       i. eapply NOATTATCH; eauto. econs; eauto.
     - exploit Memory.remove_exists; eauto.
       { eapply Memory.add_get0 in x1. des. eauto. } i. des.
@@ -1557,7 +1562,7 @@ Section UNCHANGABLES.
       exploit DISJOINT; eauto. intros LCDISJ. inv LCDISJ. destruct p.
       inv DISJOINT0. exploit DISJOINT1; eauto. i. des.
       eapply Memory.get_ts in GET. eapply Memory.get_ts in GET0. des; clarify.
-      eapply x1; eauto.
+      eapply x2; eauto.
       + instantiate (1:=t). econs; ss; eauto. refl.
       + econs; ss; eauto. refl.
   Qed.
@@ -1740,13 +1745,13 @@ Section UNCHANGABLES.
   Proof.
     inv CWF. inv WF. inv COV. destruct st1, st2.
     rewrite unwritable_eq; cycle 1.
-    { exploit THREADS; try apply TID1. i. inv x1. auto. }
+    { exploit THREADS; try apply TID1. i. inv x2. auto. }
     unfold unwritable2. esplits; eauto.
     - exploit THREADS; try apply TID2; eauto. intros LCWF. inv LCWF.
       econs; eauto.
     - ii. inv H. exploit DISJOINT; eauto. intros LCDISJ. inv LCDISJ.
       inv DISJOINT0. exploit DISJOINT1; eauto. i. des.
-      eapply x1; eauto.
+      eapply x2; eauto.
   Qed.
 
   Inductive unreadable (mem prom: Memory.t) (l: Loc.t) (t: Time.t): Prop :=
@@ -2105,30 +2110,30 @@ Section PROMISEFREE.
         erewrite Memory.bot_get in *. clarify.
     - inv STEP0. inv LOCAL.
       + ss. esplits; eauto. econs; eauto. econs; eauto.
-        econs 2; eauto. econs; eauto.
+        econs 2; eauto. econs; eauto. econs; eauto.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
         * inv LOCAL0. ss.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
         * inv LOCAL0. rewrite NOPROMISE in *.
           exploit memory_write_bot_add; eauto. i. clarify.
           inv WRITE. inv PROMISE. ss.
           symmetry. eapply MemoryMerge.add_remove; eauto.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
         * inv LOCAL1. inv LOCAL2. rewrite NOPROMISE in *.
           exploit memory_write_bot_add; eauto. i. clarify.
           inv WRITE. inv PROMISE. ss.
           symmetry. eapply MemoryMerge.add_remove; eauto.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
         * inv LOCAL0. ss.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
         * inv LOCAL0. ss.
       + ss. esplits; eauto.
-        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto.
+        * econs; eauto. econs; eauto. econs 2; eauto. econs; eauto. econs; eauto.
   Qed.
 
   Lemma write_promises_decrease prom0 mem0 loc from to val realeased prom1 mem1 kind
@@ -2294,8 +2299,7 @@ Lemma memory_concrete_le_le
 Proof.
   ii. eauto.
 Qed.
-Hint Resolve memory_concrete_le_le.
-
+Hint Resolve memory_concrete_le_le : core.
 Lemma memory_concrete_le_closed_timemap tm mem0 mem1
       (MLE: memory_concrete_le mem0 mem1)
       (TM: Memory.closed_timemap tm mem0)
@@ -2425,7 +2429,7 @@ Section CANCEL.
         { econs.
           - instantiate (2:=ThreadEvent.promise loc from to Message.reserve Memory.op_kind_cancel).
             econs; ss. econs. econs 1. econs; ss.
-            econs; ss. econs; eauto.
+            econs; ss. econs; eauto. econs; eauto.
           - eauto. }
         { eauto. }
   Qed.
@@ -2656,20 +2660,20 @@ Section NOSC.
   Proof.
     clarify. inv STEP.
     - inv STEP0. inv LOCAL. ss. clarify.
-      esplits. econs; eauto. econs; eauto.
+      esplits. econs; eauto. econs; eauto. econs; eauto.
     - inv STEP0. inv LOCAL; ss.
-      + esplits. econs 2; eauto. econs; eauto.
-      + esplits. econs 2; eauto. econs; eauto.
+      + esplits. econs 2; eauto. econs; eauto. econs; eauto.
+      + esplits. econs 2; eauto. econs; eauto. econs; eauto.
       + inv LOCAL0. ss. clarify. exists sc_src.
         econs 2; eauto. econs; eauto. econs; eauto. econs; eauto. ss.
         inv WRITABLE. econs; eauto.
       + inv LOCAL1. ss. inv LOCAL2. ss. clarify. exists sc_src.
         econs 2; eauto. econs; eauto. econs; eauto. econs; eauto. ss.
-        inv WRITABLE. econs; eauto.
+        inv WRITABLE. econs; eauto. econs; eauto.
       + inv LOCAL0. ss. clarify.
         esplits. econs 2; eauto. econs; eauto. econs; eauto. econs; eauto. ss. f_equal.
         unfold TView.write_fence_tview. ss. des_ifs.
-      + esplits. econs 2; eauto. econs; eauto.
+      + esplits. econs 2; eauto. econs; eauto. econs; eauto.
   Qed.
 
   Lemma no_sc_any_sc_traced
@@ -2688,12 +2692,12 @@ Section NOSC.
   .
   Proof.
     ginduction STEPS.
-    - i. clarify. esplits; eauto.
+    - i. clarify. esplits; eauto. econs; eauto.
     - i. clarify. destruct th1. destruct local, lc, lc'. inv EVENTS. ss.
       exploit no_sc_any_sc; try eapply STEP; ss. i. des.
       exploit IHSTEPS; ss. i. des.
       instantiate (1:=sc_src') in STEPS0.
-      instantiate (1:=sc_src) in STEP0. esplits; eauto.
+      instantiate (1:=sc_src) in STEP0. esplits; eauto. econs; eauto.
   Qed.
 
   Lemma no_sc_any_sc_rtc
@@ -2921,7 +2925,7 @@ Proof.
           destruct (Time.le_lt_dec to ts).
           { exploit LEAST; eauto. i.
             eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt.
-            { eapply x. }
+            { eapply x0. }
             eapply TimeFacts.le_lt_lt.
             { eapply TS2. }
             { eapply memory_get_ts_strong in GET. des; clarify; ss.
@@ -2930,13 +2934,13 @@ Proof.
               - eauto. } }
           { exploit GREATEST; eauto. i.
             eapply Time.lt_strorder. eapply TimeFacts.le_lt_lt.
-            { eapply x. }
+            { eapply x0. }
             { eauto. } }
       + eapply TimeFacts.lt_le_lt; eauto.
       + i. econs; eauto. econs; eauto.
     - econs.
-      + eapply Memory.cap_le; try apply GET; eauto. refl.
-      + econs; eauto.
+      + eapply SOUND. exact GET.
+      + econs; ss.
   }
   {
     inv H. apply Memory.max_ts_spec in GET. des.
@@ -2990,7 +2994,7 @@ Section CONCRETELE.
     ii. specialize (CLOSED loc). des.
     exploit CONCRETELE.
     { econs; eauto. }
-    i. inv x. eauto.
+    i. inv x0. eauto.
   Qed.
 
   Lemma concrete_promised_le_closed_view
@@ -3088,8 +3092,7 @@ Section PROMISEWRITING.
         loc from to val released
         (ThreadEvent.update loc from' to valr val releasedr released' ordr ord)
   .
-  Hint Constructors promise_writing_event.
-
+  Hint Constructors promise_writing_event : core.
   Lemma promise_writing_event_mon loc from to val released from' released' e
         (FROM: Time.le from from')
         (RELEASED: View.opt_le released' released)
@@ -3097,7 +3100,7 @@ Section PROMISEWRITING.
     :
       promise_writing_event loc from to val released e.
   Proof.
-    inv WRITING; econs; eauto; try by (etrans; eauto).
+    inv WRITING; econs; eauto; try sfby (etrans; eauto).
   Qed.
 
   Lemma promise_promise_decrease prom0 mem0 prom1 mem1
@@ -3113,14 +3116,14 @@ Section PROMISEWRITING.
   Proof.
     inv PROMISE.
     { eapply Memory.add_get1 in GET; eauto.
-      exists from, released. splits; auto; try by refl. }
+      exists from, released. splits; auto; try refl. }
     { eapply Memory.split_get1 in GET; eauto. des.
-      exists f', released. splits; auto; try by refl. }
+      exists f', released. splits; auto; try refl. }
     { eapply Memory.lower_get1 in GET; eauto. des. inv MSG_LE.
-      exists from, released1. splits; auto; try by refl. }
+      exists from, released1. splits; auto; try refl. }
     { dup GET. eapply Memory.remove_get1 in GET; eauto. des.
       { subst. eapply Memory.remove_get0 in PROMISES. des. clarify. }
-      { exists from, released. splits; auto; try by refl. }
+      { exists from, released. splits; auto; try refl. }
     }
   Qed.
 
@@ -3139,7 +3142,7 @@ Section PROMISEWRITING.
     { left. inv STEP0; ss. inv LOCAL.
       eapply promise_promise_decrease in GET; eauto. }
     { inv STEP0; ss.
-      inv LOCAL; try by (inv LOCAL0; left; exists from, released; splits; auto; refl).
+      inv LOCAL; try (inv LOCAL0; left; exists from, released; splits; auto; refl).
       { left; exists from, released; splits; auto; refl. }
       { inv LOCAL0. ss. inv WRITE.
         eapply promise_promise_decrease in PROMISE; eauto. des.
@@ -3286,7 +3289,7 @@ Section PROMISED.
       else promised mem1 loc'.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. destruct msg0. erewrite Memory.add_o in GET; eauto.
       des_ifs.
@@ -3312,7 +3315,7 @@ Section PROMISED.
         else concrete_promised mem1 loc'.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. erewrite Memory.add_o in GET; eauto.
       des_ifs.
@@ -3335,7 +3338,7 @@ Section PROMISED.
       promised mem2 = promised mem1.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. destruct msg. erewrite Memory.lower_o in GET; eauto. des_ifs.
       + ss. des; clarify. econs. eapply (Memory.lower_get0 LOWER); eauto.
@@ -3351,7 +3354,7 @@ Section PROMISED.
       concrete_promised mem2 = concrete_promised mem1.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. erewrite Memory.lower_o in GET; eauto. des_ifs.
       + ss. des; clarify.
@@ -3372,13 +3375,12 @@ Section PROMISED.
         else promised mem1 loc'.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. destruct msg. erewrite Memory.split_o in GET; eauto.
-      des_ifs; try by (des; ss; clarify).
-      + ss. des; clarify. econs. eapply (Memory.split_get0 SPLIT); eauto.
-      + econs; eauto.
-      + econs; eauto.
+      des_ifs; try (des; ss; clarify).
+      all: try (econs; eauto).
+      ss. des; clarify. eapply (Memory.split_get0 SPLIT); eauto.
     - des_ifs.
       + ss. des; clarify. econs. eapply (Memory.split_get0 SPLIT); eauto.
       + inv H. destruct msg. eapply Memory.split_get1 in GET; eauto.
@@ -3397,13 +3399,12 @@ Section PROMISED.
         else concrete_promised mem1 loc'.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. erewrite Memory.split_o in GET; eauto.
-      des_ifs; try by (des; ss; clarify).
-      + ss. des; clarify. econs. eapply (Memory.split_get0 SPLIT); eauto.
-      + econs; eauto.
-      + econs; eauto.
+      des_ifs; try (des; ss; clarify).
+      all: try (econs; eauto).
+      ss. des; clarify. eapply (Memory.split_get0 SPLIT); eauto.
     - des_ifs.
       + destruct msg2; ss. econs. eapply (Memory.split_get0 SPLIT); eauto.
       + inv H. eapply Memory.split_get1 in GET; eauto.
@@ -3422,12 +3423,10 @@ Section PROMISED.
         else promised mem1 loc'.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. destruct msg0. erewrite Memory.remove_o in GET; eauto.
-      des_ifs; try by (des; ss; clarify).
-      + econs; eauto.
-      + econs; eauto.
+      des_ifs; try (des; ss; clarify). all: (econs; eauto).
     - des_ifs.
       + inv H. destruct msg0. eapply Memory.remove_get1 in GET; eauto.
         des; clarify. econs; eauto.
@@ -3441,10 +3440,10 @@ Section PROMISED.
       concrete_promised mem2 = concrete_promised mem1.
   Proof.
     extensionality loc'. extensionality ts'.
-    apply Coq.Logic.PropExtensionality.propositional_extensionality.
+    apply Stdlib.Logic.PropExtensionality.propositional_extensionality.
     split; i.
     - inv H. erewrite Memory.remove_o in GET; eauto.
-      des_ifs; try by (des; ss; clarify). econs; eauto.
+      des_ifs; try (des; ss; clarify). econs; eauto. econs; eauto.
     - inv H. dup GET. eapply Memory.remove_get1 in GET; eauto. des.
       + clarify. eapply Memory.remove_get0 in REMOVE. des. clarify.
       + econs; eauto.
@@ -3470,19 +3469,19 @@ Section RESERVEFUTURE.
       reserve_future_memory
         prom0 mem0 prom2 mem2
   .
-  Hint Constructors reserve_future_memory.
-
+  Hint Constructors reserve_future_memory : core.
   Lemma reserve_future_future prom0 mem0 prom1 mem1
         (FUTURE: reserve_future_memory prom0 mem0 prom1 mem1)
     :
       Memory.future mem0 mem1.
   Proof.
-    ginduction FUTURE; auto. i. transitivity mem1; auto.
-    inv HD; clarify.
-    - econs; [|refl]. econs; eauto.
-    - econs; [|refl]. econs; eauto.
-    - econs; [|refl]. econs; eauto.
-    - econs; [|refl]. econs; eauto.
+    ginduction FUTURE; auto; try refl. i. transitivity mem1; auto.
+    econs 2.
+    - econs.
+      + eapply Memory.promise_op. eauto.
+      + econs.
+      + econs.
+    - refl.
   Qed.
 
   Lemma reserve_future_concrete_promised prom0 mem0 prom1 mem1
@@ -3629,13 +3628,17 @@ Section RESERVEFUTURE.
       (<<SC: Memory.closed_timemap sc mem1>>) /\
       (<<MEM: Memory.closed mem1>>).
   Proof.
-    ginduction FUTURE; eauto. i.
-    exploit Local.promise_step_future.
-    { econs.
-      - instantiate (9:=Local.mk vw prom0). eauto.
-      - eauto.
-      - eauto. }
-    all: eauto. i. des. ss. eapply IHFUTURE; eauto.
+    induction FUTURE.
+    - esplits; eauto.
+    - assert (STEP: Local.promise_step (Local.mk vw prom0) mem0 loc from to Message.reserve (Local.mk vw prom1) mem1 kind).
+      {
+        eapply Local.promise_step_intro with (promises2 := prom1).
+        - exact HD.
+        - econs.
+        - refl.
+      }
+      exploit Local.promise_step_future; eauto. i. des.
+      eapply IHFUTURE; eauto.
   Qed.
 
   Lemma reserve_future_concrete_same_promise2 prom0 mem0 prom1 mem1 loc from to val released
@@ -3757,8 +3760,7 @@ Section SEMICLOSED.
       (PLN: semi_closed_timemap (View.pln view) mem loc ts)
       (RLX: semi_closed_timemap (View.rlx view) mem loc ts)
   .
-  Hint Constructors semi_closed_view.
-
+  Hint Constructors semi_closed_view : core.
   Lemma closed_view_semi_closed vw mem loc ts
         (CLOSED: Memory.closed_view vw mem)
     :
@@ -3844,8 +3846,7 @@ Section SEMICLOSED.
       mem loc ts:
       semi_closed_opt_view None mem loc ts
   .
-  Hint Constructors semi_closed_opt_view.
-
+  Hint Constructors semi_closed_opt_view : core.
   Lemma closed_opt_view_semi_closed vw mem loc ts
         (CLOSED: Memory.closed_opt_view vw mem)
     :
@@ -3915,8 +3916,7 @@ Section SEMICLOSED.
       mem loc ts:
       semi_closed_message Message.reserve mem loc ts
   .
-  Hint Constructors semi_closed_message.
-
+  Hint Constructors semi_closed_message : core.
   Lemma closed_message_semi_closed msg mem loc ts
         (CLOSED: Memory.closed_message msg mem)
     :
@@ -4002,7 +4002,7 @@ Section SEMICLOSED.
     ii. specialize (CLOSED l). des.
     { exploit CONCRETE.
       { econs; eauto. }
-      i. inv x. eauto.
+      i. inv x0. eauto.
     }
     { clarify. auto. }
   Qed.

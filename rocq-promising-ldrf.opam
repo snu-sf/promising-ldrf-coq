@@ -1,0 +1,32 @@
+opam-version: "2.0"
+synopsis: "Rocq formalization of local DRF theorems for the Promising semantics"
+maintainer: ["yeji.han@sf.snu.ac.kr"]
+authors: [
+  "Sung-Hwan Lee <sunghwan.lee@sf.snu.ac.kr>"
+  "Minki Cho <minki.cho@sf.snu.ac.kr>"
+  "Anton Podkopaev <podkopaev@mpi-sws.org>"
+  "Soham Chakraborty <soham@cse.iitd.ac.in>"
+  "Chung-Kil Hur <gil.hur@sf.snu.ac.kr>"
+  "Ori Lahav <orilahav@tau.ac.il>"
+  "Viktor Vafeiadis <viktor@mpi-sws.org>"
+]
+license: "BSD-2-Clause"
+homepage: "https://github.com/snu-sf/promising-ldrf-coq"
+bug-reports: "https://github.com/snu-sf/promising-ldrf-coq/issues"
+dev-repo: "git+https://github.com/snu-sf/promising-ldrf-coq.git"
+depends: [
+  "coq-core" {>= "9.0"}
+  "rocq-stdlib"
+  "coq-sflib" {>= "2.1.0"}
+  "coq-paco" {>= "4.2.3"}
+  "coq-promising-lib" {>= "2.1.0"}
+  "dune" {>= "3.21"}
+]
+pin-depends: [
+  ["coq-promising-lib.2.1.0"
+   "git+https://github.com/snu-sf/promising-lib.git#2.1.0"]
+]
+build: [
+  ["dune" "subst"] {dev}
+  ["dune" "build" "-p" name "-j" jobs "@install"]
+]

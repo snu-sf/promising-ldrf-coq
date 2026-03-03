@@ -1,6 +1,6 @@
-Require Import Omega.
-Require Import Bool.
-Require Import RelationClasses.
+From Stdlib Require Import Lia.
+From Stdlib Require Import Bool.
+From Stdlib Require Import RelationClasses.
 
 From sflib Require Import sflib.
 From Paco Require Import paco.
@@ -12,20 +12,20 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import PromiseConsistent.
-Require Import Mapping.
+Require Import prop.PromiseConsistent.
+Require Import prop.Mapping.
 
-Require Import PFStep.
+Require Import ldrfpf.PFStep.
 
 Set Implicit Arguments.
 
@@ -41,7 +41,7 @@ Module OrdLocal.
         (ORD: ord' = if L loc then Ordering.join ord ordc else ord)
         (STEP: Local.read_step lc1 mem1 loc to val released ord' lc2)
     .
-    Hint Constructors read_step.
+    Hint Constructors read_step : core.
 
     Inductive write_step (lc1:Local.t) (sc1:TimeMap.t) (mem1:Memory.t)
               (loc:Loc.t) (from to:Time.t)
@@ -52,7 +52,7 @@ Module OrdLocal.
         (ORD: ord' = if L loc then Ordering.join ord ordc else ord)
         (STEP: Local.write_step lc1 sc1 mem1 loc from to val releasedm released ord' lc2 sc2 mem2 kind)
     .
-    Hint Constructors write_step.
+    Hint Constructors write_step : core.
 
     Inductive program_step:
       forall (e:ThreadEvent.t) (lc1:Local.t) (sc1:TimeMap.t) (mem1:Memory.t) (lc2:Local.t) (sc2:TimeMap.t) (mem2:Memory.t), Prop :=
@@ -93,7 +93,7 @@ Module OrdLocal.
         (LOCAL: Local.failure_step lc1):
         program_step ThreadEvent.failure lc1 sc1 mem1 lc1 sc1 mem1
     .
-    Hint Constructors program_step.
+    Hint Constructors program_step : core.
 
 
     (* step_future *)
@@ -136,11 +136,11 @@ Module OrdLocal.
         exploit Local.read_step_future; eauto. i. des.
         esplits; eauto; try refl.
       - inv LOCAL.
-        exploit Local.write_step_future; eauto; try by econs. i. des.
+        exploit Local.write_step_future; eauto; try sfby econs. i. des.
         esplits; eauto; try refl.
       - inv LOCAL1. inv LOCAL2.
         exploit Local.read_step_future; eauto. i. des.
-        exploit Local.write_step_future; eauto; try by econs. i. des.
+        exploit Local.write_step_future; eauto; try sfby econs. i. des.
         esplits; eauto. etrans; eauto.
       - exploit Local.fence_step_future; eauto. i. des. esplits; eauto; try refl.
       - exploit Local.fence_step_future; eauto. i. des. esplits; eauto; try refl.
@@ -154,10 +154,12 @@ Module OrdLocal.
       <<INHABITED2: Memory.inhabited mem2>>.
     Proof.
       inv STEP; eauto.
-      - inv LOCAL. inv STEP. inv WRITE.
-        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
-      - inv LOCAL2. inv STEP. inv WRITE.
-        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited.
+      all: try (inv LOCAL; inv STEP; inv WRITE;
+        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited;
+        eapply Memory.cancel_inhabited; eauto; econs; eauto).
+      all: try (inv LOCAL2; inv STEP; inv WRITE;
+        inv PROMISE; eauto using Memory.add_inhabited, Memory.split_inhabited, Memory.lower_inhabited, Memory.cancel_inhabited;
+        eapply Memory.cancel_inhabited; eauto; econs; eauto).
     Qed.
 
 
@@ -216,7 +218,7 @@ Module OrdThread.
         (LOCAL: OrdLocal.program_step L ordc e lc1 sc1 mem1 lc2 sc2 mem2):
         program_step e (Thread.mk lang st1 lc1 sc1 mem1) (Thread.mk lang st2 lc2 sc2 mem2)
     .
-    Hint Constructors program_step.
+    Hint Constructors program_step : core.
 
     Inductive step: forall (pf:bool) (e:ThreadEvent.t) (e1 e2:Thread.t lang), Prop :=
     | step_promise
@@ -229,14 +231,14 @@ Module OrdThread.
         (STEP: program_step e e1 e2):
         step true e e1 e2
     .
-    Hint Constructors step.
+    Hint Constructors step : core.
 
     Inductive step_allpf (e: ThreadEvent.t) (e1 e2: Thread.t lang): Prop :=
     | step_nopf_intro
         pf
         (STEP: step pf e e1 e2)
     .
-    Hint Constructors step_allpf.
+    Hint Constructors step_allpf : core.
 
     Lemma allpf pf: step pf <3= step_allpf.
     Proof.
@@ -244,13 +246,13 @@ Module OrdThread.
     Qed.
 
     Definition pf_tau_step := tau (step true).
-    Hint Unfold pf_tau_step.
+    Hint Unfold pf_tau_step : core.
 
     Definition tau_step := tau step_allpf.
-    Hint Unfold tau_step.
+    Hint Unfold tau_step : core.
 
     Definition all_step := union step_allpf.
-    Hint Unfold all_step.
+    Hint Unfold all_step : core.
 
     Inductive opt_step: forall (e: ThreadEvent.t) (e1 e2: Thread.t lang), Prop :=
     | step_none
@@ -261,13 +263,13 @@ Module OrdThread.
         (STEP: step pf e e1 e2):
         opt_step e e1 e2
     .
-    Hint Constructors opt_step.
+    Hint Constructors opt_step : core.
 
     Definition steps_failure (e1: Thread.t lang): Prop :=
       exists e2 e3,
         <<STEPS: rtc tau_step e1 e2>> /\
         <<FAILURE: step true ThreadEvent.failure e2 e3>>.
-    Hint Unfold steps_failure.
+    Hint Unfold steps_failure : core.
 
     Definition consistent (e: Thread.t lang): Prop :=
       forall mem1 sc1
@@ -520,10 +522,12 @@ Module OrdThread.
           { econs 2; eauto. econs; eauto. econs 2; eauto. econs; eauto. }
           { econs; eauto. }
         }
-        { inv LOCAL2. hexploit write_step_map; try eassumption; eauto.
-          { eapply ident_map_bot. }
+        { inv LOCAL2. hexploit (write_step_map (f:=ident_map) MAPLE (ident_map_bot) MAPEQ);
+            try eassumption; eauto.
           { eapply FLOCAL. }
           { eapply FLOCAL. }
+          { econs 2. }
+          { econs. }
           { econs 2. }
           { refl. }
           { refl. }
@@ -539,8 +543,8 @@ Module OrdThread.
           { eapply FLOCAL. } i. des.
           hexploit Local.read_step_future; try apply STEP; eauto. i. des.
           hexploit Local.read_step_future; try apply READ; eauto. i. des.
-          hexploit write_step_map; try eapply STEP0; try eassumption; eauto.
-          { eapply ident_map_bot. }
+          hexploit (write_step_map (f:=ident_map) MAPLE (ident_map_bot) MAPEQ);
+            try eapply STEP0; try eassumption; eauto.
           { eapply WF0. }
           { eapply WF0. }
           { eapply mapping_map_lt_collapsable_unwritable; eauto. }
@@ -555,26 +559,35 @@ Module OrdThread.
           }
           { econs; eauto; ss. }
         }
-        { inv LOCAL2. exploit fence_step_map; try apply FENCE; eauto.
-          { eapply ident_map_bot. }
+        { hexploit (fence_step_map (f:=ident_map) MAPLE (ident_map_bot) MAPEQ);
+            try eassumption; eauto.
           { eapply FLOCAL. } i. des.
           exists (ThreadEvent.fence ordr ordw). esplits.
-          { econs; eauto. }
-          { econs 2; eauto. econs; eauto. econs 5; eauto. }
+          { econs; eauto. eapply mapping_map_lt_collapsable_unwritable; eauto. }
+          { econs 2. econs.
+            { eauto. }
+            { econs 5. eauto. }
+          }
           { econs; eauto; ss. }
         }
-        { inv LOCAL2. exploit fence_step_map; eauto.
-          { eapply ident_map_bot. }
+        { hexploit (fence_step_map (f:=ident_map) MAPLE (ident_map_bot) MAPEQ);
+            try eassumption; eauto.
           { eapply FLOCAL. } i. des.
           exists (ThreadEvent.syscall e0). esplits.
-          { econs; eauto. }
-          { econs 2; eauto. econs; eauto. econs 6; eauto. }
+          { econs; eauto. eapply mapping_map_lt_collapsable_unwritable; eauto. }
+          { econs 2. econs.
+            { eauto. }
+            { econs 6. eauto. }
+          }
           { econs; eauto; ss. }
         }
-        { inv LOCAL2. exploit failure_step_map; eauto. i.
+        { exploit failure_step_map; eauto. i.
           exists (ThreadEvent.failure). esplits.
           { econs; eauto. }
-          { econs 2; eauto. econs; eauto. econs 7; eauto. }
+          { econs 2. econs.
+            { eauto. }
+            { econs 7. eauto. }
+          }
           { econs; eauto; ss. }
         }
       }
@@ -599,14 +612,14 @@ Module OrdConfiguration.
                      OrdThread.consistent L ordc (Thread.mk _ st4 lc4 sc4 memory4)):
         step e tid c1 (Configuration.mk (IdentMap.add tid (existT _ _ st4, lc4) (Configuration.threads c1)) sc4 memory4)
     .
-    Hint Constructors step.
+    Hint Constructors step : core.
 
     Inductive all_step (c1 c2: Configuration.t): Prop :=
     | all_step_intro
         e tid
         (STEP: step e tid c1 c2)
     .
-    Hint Constructors all_step.
+    Hint Constructors all_step : core.
 
     Inductive machine_step: forall (e: MachineEvent.t) (tid: Ident.t) (c1 c2: Configuration.t), Prop :=
     | machine_step_instro
@@ -614,6 +627,6 @@ Module OrdConfiguration.
         (STEP: step e tid c1 c2):
         machine_step (ThreadEvent.get_machine_event e) tid c1 c2
     .
-    Hint Constructors machine_step.
+    Hint Constructors machine_step : core.
   End OrdConfiguration.
 End OrdConfiguration.

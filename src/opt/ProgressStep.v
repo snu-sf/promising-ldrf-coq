@@ -5,20 +5,20 @@ From PromisingLib Require Import Basic.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import MemoryFacts.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
-Require Import Progress.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.MemoryFacts.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
+Require Import lang.Progress.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
 Set Implicit Arguments.
 
@@ -38,7 +38,7 @@ Proof.
     + esplits. econs; [|econs 1]; eauto. econs. econs.
     + hexploit progress_read_step; eauto. i. des.
       esplits. econs; [|econs 2]; eauto. econs. econs.
-    + hexploit progress_write_step; eauto.
+    + hexploit progress_write_step; eauto; try (econs; eauto; refl).
       { apply Time.incr_spec. }
       { i. rewrite PROMISES1. apply Memory.bot_nonsynch_loc. }
       i. des. esplits. econs; [|econs 3]; eauto. econs. econs.
@@ -52,8 +52,9 @@ Proof.
       esplits. econs; [|econs 6]; eauto. econs. econs.
     + hexploit Local.bot_promise_consistent; eauto. i.
       esplits. econs; [|econs 7]; eauto. econs. econs.
+      econs; eauto.
   - esplits. econs; [|econs 1]; eauto. econs.
   - esplits. econs; [|econs 1]; eauto. econs.
-Grab Existential Variables.
+Unshelve.
   { auto. }
 Qed.

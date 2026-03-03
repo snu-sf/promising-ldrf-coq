@@ -7,11 +7,11 @@ From PromisingLib Require Import DataStructure.
 From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
 
 Set Implicit Arguments.
 
@@ -92,7 +92,8 @@ Module MemoryMerge.
     Memory.write promises0 mem0 loc from to val released promises2 mem2 kind.
   Proof.
     inv PROMISE2.
-    exploit promise_promise_promise; try exact PROMISE1; eauto.
+    exploit promise_promise_promise; try exact PROMISE1; eauto. i.
+    econs; eauto.
   Qed.
 
   Lemma add_remove

@@ -8,28 +8,27 @@ From PromisingLib Require Import DenseOrder.
 From PromisingLib Require Import Loc.
 From PromisingLib Require Import Language.
 
-Require Import Event.
-Require Import Time.
-Require Import View.
-Require Import Cell.
-Require Import Memory.
-Require Import TView.
-Require Import Local.
-Require Import Thread.
-Require Import Configuration.
+Require Import lang.Event.
+Require Import lang.Time.
+Require Import lang.View.
+Require Import lang.Cell.
+Require Import lang.Memory.
+Require Import lang.TView.
+Require Import lang.Local.
+Require Import lang.Thread.
+Require Import lang.Configuration.
 
-Require Import Syntax.
-Require Import Semantics.
+Require Import while.Syntax.
+Require Import while.Semantics.
 
-Require Import PromiseConsistent.
-Require Import CompressSteps.
+Require Import prop.PromiseConsistent.
+Require Import prop.CompressSteps.
 
-Require Import PromotionDef.
-Require Import SimCommon.
-Require Import PromotionProgress.
+Require Import promotion.PromotionDef.
+Require Import promotion.SimCommon.
+Require Import promotion.PromotionProgress.
 
 Set Implicit Arguments.
-
 
 Module SimThreadPromotion.
   Import SimCommon.
@@ -186,14 +185,23 @@ Module SimThreadPromotion.
     { exploit Memory.add_get0; try exact x0. i. des.
       exploit Memory.max_ts_spec; try exact GET0. i. des.
       inv MAX; ss.
-      revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try by des; ss.
+      revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try sfby des; ss.
       guardH o. i.
       exploit Memory.max_ts_spec; try exact GET1. i. des.
       specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
       rewrite H in H0. timetac.
     }
     esplits.
-    - econs 1. econs; ss. econs; eauto. econs 1; eauto. ss.
+    - econs 1.
+      econs; ss.
+      econs.
+      + econs.
+        * exact x1.
+        * exact x0.
+        * econs.
+        * ii. inv MSG.
+      + econs.
+      + refl.
     - econs; s; eauto.
       + inv LOCAL. econs; ss.
         etrans; eauto. econs; i.
@@ -264,18 +272,28 @@ Module SimThreadPromotion.
       apply (x4 (Memory.max_ts l mem0)); econs; ss. refl.
     }
     esplits.
-    - econs. econs; ss. econs; eauto.
+    - econs 1.
+      econs; ss.
+      econs.
+      + econs.
+        * exact x0.
+        * exact x1.
+        * refl.
+      + econs.
+      + refl.
     - econs; s; eauto.
       + inv LOCAL. econs; ss.
         etrans; eauto. econs; i.
         * revert GET_SRC. erewrite Memory.remove_o; eauto. condtac; ss. i.
           esplits; eauto. refl.
-        * erewrite Memory.remove_o; eauto. condtac; ss; try by des; ss.
+        * erewrite Memory.remove_o; eauto. condtac; ss.
+          { des. subst. ss. }
           esplits; eauto. refl.
       + etrans; eauto. econs; i.
         * revert GET_SRC. erewrite Memory.remove_o; eauto. condtac; ss. i.
           esplits; eauto. refl.
-        * erewrite Memory.remove_o; eauto. condtac; ss; try by des; ss.
+        * erewrite Memory.remove_o; eauto. condtac; ss.
+          { des. subst. ss. }
           esplits; eauto. refl.
       + ii. revert GETP.
         erewrite Memory.remove_o; eauto. condtac; ss. i. guardH o.
@@ -405,20 +423,32 @@ Module SimThreadPromotion.
     { (* fa *)
       inv STATE. ss. subst.
       inv STEP_TGT. inv STATE. inv INSTR.
-      destruct e_tgt; ss; try by inv LOCAL0.
+      destruct e_tgt; ss; try sfby inv LOCAL0.
       exploit PromotionProgress.progress_read; try eapply LATEST; eauto.
       { destruct released; eauto using View.bot_spec. }
       i. des.
-      exploit Local.read_step_future; eauto. i. des.
-      exploit PromotionProgress.progress_write; try exact WF2; eauto.
-      { inv STEP. ss. }
+      exploit Local.read_step_future; eauto.
+      i. des.
+      assert (PROMISES_WRITE: forall to, Memory.get l to (Local.promises lc0) = None).
+      { ii. inv STEP. ss. }
+      assert (SAFE_WRITE: View.le (View.unwrap released) (TView.cur (Local.tview lc0))).
       { etrans; try eapply TVIEW_FUTURE.
         destruct released; try apply View.bot_spec.
         eapply SAFE; eauto. }
-      i. des. esplits.
+      hexploit (@PromotionProgress.progress_write l lc0 sc1_src mem1_src (regs1_tgt r) released ordw).
+      { exact WF2. }
+      { exact SC1_SRC. }
+      { exact CLOSED1_SRC. }
+      { exact REL_WF. }
+      { exact REL_CLOSED. }
+      { exact PROMISES_WRITE. }
+      { exact SAFE_WRITE. }
+      i. des. esplits; ss.
       - econs 2. econs; cycle 1.
-        + econs 4; eauto.
-        + econs. econs. ss.
+        + econs 4; [exact STEP | exact STEP0].
+        + econs. econs.
+          unfold RegFile.eval_rmw. ss.
+          rewrite REGR. ss.
       - ss.
       - inv LOCAL0. econs; ss; eauto.
         + inv REGFREE. ss.
@@ -432,7 +462,7 @@ Module SimThreadPromotion.
           erewrite Memory.remove_o; eauto. condtac; ss.
           erewrite Memory.add_o; eauto. condtac; ss. i.
           guardH o. guardH o0.
-          destruct (Loc.eq_dec loc l); try by subst; congr.
+          destruct (Loc.eq_dec loc l); try sfby subst; congr.
           exploit FULFILLABLE; eauto. i. des. split.
           * unfold tview_released_le_loc in *.
             unfold TView.write_tview. ss.
@@ -449,14 +479,20 @@ Module SimThreadPromotion.
           unfold RegFun.find. rewrite REGR.
           inv STEP0. inv WRITE. inv PROMISE. ss.
           exploit Memory.add_get0; try exact MEM0. i. des.
-          replace (Memory.max_ts l mem0) with (Time.incr (Memory.max_ts l mem1_src)); eauto.
-          exploit Memory.max_ts_spec; try exact GET0. i. des. inv MAX; ss.
-          revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try by des.
-          guardH o. i.
-          exploit Memory.max_ts_spec; try exact GET1. i. des.
-          exploit TimeFacts.lt_le_lt; try exact H; try exact MAX. i.
-          specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
-          rewrite x0 in H0. timetac.
+          assert (MAXTS_EQ: Memory.max_ts l mem0 = Time.incr (Memory.max_ts l mem1_src)).
+          { exploit Memory.max_ts_spec; try exact GET0. i. des. inv MAX; ss.
+            revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try sfby des.
+            try (guardH o). try (guardH o0). i.
+            exploit Memory.max_ts_spec; try exact GET1. i. des.
+            exploit TimeFacts.lt_le_lt; try exact H; try exact MAX. i.
+            specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
+            rewrite x0 in H0. timetac. }
+          rewrite MAXTS_EQ.
+          rewrite REGR in GET0.
+          exists (Memory.max_ts l mem1_src).
+          exists (TView.write_released (Local.tview lc0) sc0 l
+                                       (Time.incr (Memory.max_ts l mem1_src)) released ordw).
+          exact GET0.
         + exploit Local.write_step_future; eauto. i. des.
           inv STEP0. inv WRITE. inv PROMISE. ss.
           ii. revert GET.
@@ -486,19 +522,29 @@ Module SimThreadPromotion.
     { (* cas_success2 *)
       inv STATE. ss. subst.
       inv STEP_TGT. inv STATE. inv INSTR.
-      destruct e_tgt; ss; try by inv LOCAL0.
+      destruct e_tgt; ss; try sfby inv LOCAL0.
       exploit PromotionProgress.progress_read; try eapply LATEST; eauto.
       { destruct released; eauto using View.bot_spec. }
       i. des.
-      exploit Local.read_step_future; eauto. i. des.
-      exploit PromotionProgress.progress_write; try exact WF2; eauto.
-      { inv STEP. ss. }
+      exploit Local.read_step_future; eauto.
+      i. des.
+      assert (PROMISES_WRITE: forall to, Memory.get l to (Local.promises lc0) = None).
+      { ii. inv STEP. ss. }
+      assert (SAFE_WRITE: View.le (View.unwrap released) (TView.cur (Local.tview lc0))).
       { etrans; try eapply TVIEW_FUTURE.
         destruct released; try apply View.bot_spec.
         eapply SAFE; eauto. }
+      hexploit (@PromotionProgress.progress_write l lc0 sc1_src mem1_src (RegFile.eval_value regs1_src new) released ordw).
+      { exact WF2. }
+      { exact SC1_SRC. }
+      { exact CLOSED1_SRC. }
+      { exact REL_WF. }
+      { exact REL_CLOSED. }
+      { exact PROMISES_WRITE. }
+      { exact SAFE_WRITE. }
       i. des. esplits.
       - econs 2. econs; cycle 1.
-        + econs 4; eauto.
+        + econs 4; [exact STEP | exact STEP0].
         + econs. econs. ss. condtac; ss.
       - ss.
       - inv LOCAL0. econs; ss; eauto.
@@ -512,7 +558,7 @@ Module SimThreadPromotion.
           erewrite Memory.remove_o; eauto. condtac; ss.
           erewrite Memory.add_o; eauto. condtac; ss. i.
           guardH o. guardH o0.
-          destruct (Loc.eq_dec loc l); try by subst; congr.
+          destruct (Loc.eq_dec loc l); try sfby subst; congr.
           exploit FULFILLABLE; eauto. i. des. split.
           * unfold tview_released_le_loc in *.
             unfold TView.write_tview. ss.
@@ -529,14 +575,19 @@ Module SimThreadPromotion.
           unfold RegFun.find. rewrite REGR.
           inv STEP0. inv WRITE. inv PROMISE. ss.
           exploit Memory.add_get0; try exact MEM0. i. des.
-          replace (Memory.max_ts l mem0) with (Time.incr (Memory.max_ts l mem1_src)); eauto.
-          exploit Memory.max_ts_spec; try exact GET0. i. des. inv MAX; ss.
-          revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try by des.
-          guardH o. i.
-          exploit Memory.max_ts_spec; try exact GET1. i. des.
-          exploit TimeFacts.lt_le_lt; try exact H; try exact MAX. i.
-          specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
-          rewrite x0 in H0. timetac.
+          assert (MAXTS_EQ: Memory.max_ts l mem0 = Time.incr (Memory.max_ts l mem1_src)).
+          { exploit Memory.max_ts_spec; try exact GET0. i. des. inv MAX; ss.
+            revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try sfby des.
+            try (guardH o). try (guardH o0). i.
+            exploit Memory.max_ts_spec; try exact GET1. i. des.
+            exploit TimeFacts.lt_le_lt; try exact H; try exact MAX. i.
+            specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
+            rewrite x0 in H0. timetac. }
+          rewrite MAXTS_EQ.
+          exists (Memory.max_ts l mem1_src).
+          exists (TView.write_released (Local.tview lc0) sc0 l
+                                       (Time.incr (Memory.max_ts l mem1_src)) released ordw).
+          exact GET0.
         + exploit Local.write_step_future; eauto. i. des.
           inv STEP0. inv WRITE. inv PROMISE. ss.
           ii. revert GET.
@@ -548,7 +599,7 @@ Module SimThreadPromotion.
     { (* cas_fail *)
       inv STATE. ss. subst.
       inv STEP_TGT. inv STATE. inv INSTR.
-      destruct e_tgt; ss; try by inv LOCAL0.
+      destruct e_tgt; ss; try sfby inv LOCAL0.
       exploit PromotionProgress.progress_read; try eapply LATEST; eauto.
       { destruct released; eauto using View.bot_spec. }
       i. des. esplits.
@@ -585,7 +636,7 @@ Module SimThreadPromotion.
     { (* load *)
       rewrite STMTS_TGT in *.
       inv STEP_TGT. inv STATE. inv INSTR.
-      destruct e_tgt; ss; try by inv LOCAL0.
+      destruct e_tgt; ss; try sfby inv LOCAL0.
       exploit PromotionProgress.progress_read; try eapply LATEST; eauto.
       { destruct released; eauto using View.bot_spec. }
       i. des. esplits.
@@ -609,9 +660,15 @@ Module SimThreadPromotion.
     { (* store *)
       rewrite STMTS_TGT in *.
       inv STEP_TGT. inv STATE. inv INSTR.
-      destruct e_tgt; ss; try by inv LOCAL0.
-      exploit PromotionProgress.progress_write; try exact WF1_SRC; try exact SC1_SRC; eauto.
-      { ss. apply View.bot_spec. }
+      destruct e_tgt; ss; try sfby inv LOCAL0.
+      hexploit (@PromotionProgress.progress_write l lc1_src sc1_src mem1_src (RegFile.eval_value regs1_src rhs) None ord).
+      { exact WF1_SRC. }
+      { exact SC1_SRC. }
+      { exact CLOSED1_SRC. }
+      { econs. }
+      { econs. }
+      { exact PROMISES. }
+      { apply View.bot_spec. }
       i. des. esplits.
       - econs 2. econs; cycle 1.
         + econs 3; eauto.
@@ -629,7 +686,7 @@ Module SimThreadPromotion.
           erewrite Memory.remove_o; eauto. condtac; ss.
           erewrite Memory.add_o; eauto. condtac; ss. i.
           guardH o. guardH o0.
-          destruct (Loc.eq_dec loc l); try by subst; congr.
+          destruct (Loc.eq_dec loc l); try sfby subst; congr.
           exploit FULFILLABLE; eauto. i. des. split.
           * unfold tview_released_le_loc in *.
             unfold TView.write_tview. ss.
@@ -644,17 +701,34 @@ Module SimThreadPromotion.
           { inv REGFREE. inv H1. ss. }
           replace (Memory.max_ts l mem0) with (Time.incr (Memory.max_ts l mem1_src)); eauto.
           exploit Memory.max_ts_spec; try exact GET0. i. des. inv MAX; ss.
-          revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try by des.
+          revert GET1. erewrite Memory.add_o; eauto. condtac; ss; try sfby des.
           guardH o. i.
           exploit Memory.max_ts_spec; try exact GET1. i. des.
           exploit TimeFacts.lt_le_lt; try exact H; try exact MAX. i.
           specialize (Time.incr_spec (Memory.max_ts l mem1_src)). i.
           rewrite x0 in H0. timetac.
-        + exploit Local.write_step_future; eauto. i. des.
+        + exploit Local.write_step_future.
+          { exact STEP. }
+          { econs. }
+          { econs. }
+          { exact WF1_SRC. }
+          { exact SC1_SRC. }
+          { exact CLOSED1_SRC. }
+          i. des.
           inv STEP. inv WRITE. inv PROMISE. ss.
-          ii. revert GET.
+          ii.
+          match goal with
+          | HGET: Memory.get _ _ _ = _ |- _ => revert HGET
+          end.
           erewrite Memory.add_o; eauto. condtac; ss; i.
-          * inv GET. rewrite H2 in *. ss.
+          * inversion GET; subst; clear GET.
+            repeat match goal with
+                   | HREL: Some _ = TView.write_released _ _ _ _ _ _ |- _ =>
+                       rewrite <- HREL in SAFE2
+                   | HREL: TView.write_released _ _ _ _ _ _ = Some _ |- _ =>
+                       rewrite HREL in SAFE2
+                   end.
+            exact SAFE2.
           * etrans; try eapply TVIEW_FUTURE; eauto.
     }
     { (* fa *)
@@ -705,7 +779,10 @@ Module SimThreadPromotion.
       inv STEP_TGT. inv STATE.
       destruct e_tgt; ss; inv LOCAL0.
       esplits.
-      - econs 2. econs; [|eauto]. econs 2.
+      - eapply Thread.opt_program_step_some with (e:=ThreadEvent.silent).
+        eapply Thread.program_step_intro.
+        + econs 2.
+        + econs 1.
       - ss.
       - econs; s; eauto.
         + inv REGFREE. inv H2.
@@ -721,7 +798,10 @@ Module SimThreadPromotion.
       inv STEP_TGT. inv STATE.
       destruct e_tgt; ss; inv LOCAL0.
       esplits.
-      - econs 2. econs; [|eauto]. econs 3.
+      - eapply Thread.opt_program_step_some with (e:=ThreadEvent.silent).
+        eapply Thread.program_step_intro.
+        + econs 3.
+        + econs 1.
       - ss.
       - econs; s; eauto.
         + inv REGFREE. inv H2.
@@ -741,7 +821,7 @@ Module SimThreadPromotion.
       exploit List.app_inv_tail; try exact STMTS_TGT. i.
       rewrite promote_stmts_cons in STATE.
       rewrite x0 in STATE. ss.
-      exploit promote_stmts_step; try eapply STATE; eauto; try by inv REGFREE. i. des.
+      exploit promote_stmts_step; try eapply STATE; eauto; try sfby inv REGFREE. i. des.
       esplits.
       - econs 2. econs; try exact STEP_SRC.
         rewrite EVENT2. exact STEP_SRC0.
@@ -790,7 +870,7 @@ Module SimThreadPromotion.
           * inv LOCAL2. inv WRITE. eapply promise_eq_mem; eauto.
         + i. rewrite <- ThreadEvent.eq_program_event_eq_loc in *; eauto.
           unfold ThreadEvent.is_accessing_loc in *.
-          inv STEP_SRC; ss; try by inv LOCAL1; ss.
+          inv STEP_SRC; ss; try sfby inv LOCAL1; ss.
           * inv LOCAL1. inv WRITE. ss.
             erewrite Memory.remove_o; eauto. condtac; ss.
             erewrite <- promise_eq_promises; eauto.
@@ -802,7 +882,7 @@ Module SimThreadPromotion.
           inv SIM1. ss. revert GET.
           rewrite <- ThreadEvent.eq_program_event_eq_loc in *; eauto.
           unfold ThreadEvent.is_accessing_loc in *.
-          inv STEP_SRC; ss; eauto; try by inv LOCAL1; ss; eauto.
+          inv STEP_SRC; ss; eauto; try sfby inv LOCAL1; ss; eauto.
           * inv LOCAL2. inv WRITE. ss.
             erewrite <- promise_eq_mem; eauto.
           * inv LOCAL2. inv LOCAL3. inv WRITE. ss.
@@ -970,7 +1050,7 @@ Module SimThreadPromotion.
         + econs 2; eauto.
         + ss.
         + ss.
-      - inv STEP_SRC; try by (ss; congr).
+      - inv STEP_SRC; try sfby (ss; congr).
         destruct e_tgt; ss; try congr.
         rewrite <- EVENT0 in H0.
         destruct pf0; [|inv STEP0; inv STEP1; ss].
@@ -997,7 +1077,7 @@ Module SimThreadPromotion.
         + econs 2; eauto.
         + ss.
         + ss.
-      - inv STEP_SRC; try by (ss; congr).
+      - inv STEP_SRC; try sfby (ss; congr).
         destruct e_tgt; ss; try congr.
         rewrite <- EVENT0 in H0.
         destruct pf0; [|inv STEP1; inv STEP2; ss].
@@ -1239,12 +1319,20 @@ Module SimThreadPromotion.
       exfalso.
       exploit Memory.max_ts_spec; try exact GET. i. des.
       revert GET0. erewrite Memory.remove_o; eauto. condtac; ss. des; ss. i.
-      exploit Memory.cap_inv; try exact GET0; try exact CAP_SRC; eauto. i. des.
-      - exploit Memory.max_ts_spec; try exact x4. i. des. timetac.
-      - inv x3. exploit Memory.max_ts_spec; try exact GET3. i. des.
-        exploit Memory.get_ts; try exact GET3. i. des.
-        { rewrite x6 in *. inv l0. }
-        { exploit TimeFacts.lt_le_lt; try exact x6; try exact MAX1. i. timetac. }
+      exploit Memory.cap_inv; try exact GET0; try exact CAP_SRC; eauto. intro CAPINV.
+      destruct CAPINV as [GET_MEM1 | [[GET_NONE [from_prev [to_next [ADJ [LT_FROM_TO MSG_RESERVE]]]]]
+                                    | [GET_NONE [FROM_MAX [TO_INCR MSG_RESERVE]]]]].
+      - exploit Memory.max_ts_spec; try exact GET_MEM1. i. des. timetac.
+      - subst. destruct ADJ as [m1 m2 GET_FROM GET_TO2 LT_ADJ EMPTY].
+        exploit Memory.max_ts_spec; try exact GET_TO2. intro MAXSPEC.
+        destruct MAXSPEC as [_ MAX_TS].
+        exploit Memory.get_ts; try exact GET_TO2. intro GET_TO2_TS.
+        destruct GET_TO2_TS as [[TO_BOT TO2_BOT]|LT_TO_TO2];
+          [subst; pose proof (Time.bot_spec from1) as BOT_LE;
+           exploit TimeFacts.lt_le_lt; try exact LT_FROM_TO; try exact BOT_LE; i; timetac |].
+        assert (LT_MAX: Time.lt (Memory.max_ts l mem2) (Memory.max_ts l mem_src)).
+        { eapply TimeFacts.lt_le_lt; eauto. }
+        timetac.
       - subst. ss.
     }
     esplits; eauto.
@@ -1289,17 +1377,19 @@ Module SimThreadPromotion.
       inv x2. econs; ii; eauto.
       + inv TVIEW_CLOSED.
         econs; i; eauto using Memory.cancel_closed_view.
-      + inv WF_SRC. exploit PROMISES0; eauto. i.
+      + inv WF_SRC. exploit PROMISES0; eauto. intro GET_SRC.
         erewrite Memory.remove_o; eauto. condtac; ss; cycle 1.
-        { apply CAP_SRC. ss. }
-        des. subst.
-        exploit Memory.max_ts_spec; try exact x. i. des.
+        { eapply CAP_SRC. exact GET_SRC. }
+        des. subst. exfalso.
+        exploit Memory.max_ts_spec; try exact GET_SRC. i. des.
         specialize (Time.incr_spec (Memory.max_ts l mem_src)). i.
-        exploit TimeFacts.le_lt_lt; try exact MAX0; try exact H0. i. timetac.
+        timetac.
     - hexploit Memory.max_concrete_timemap_closed; try exact SC_SRC.
       eapply Memory.cancel_closed_timemap; eauto.
     - exploit Memory.cap_closed; try exact CAP_SRC; eauto. i.
       eapply Memory.cancel_closed; eauto.
+    Unshelve.
+    all: eauto.
   Qed.
 
   Lemma cap_sim_thread
@@ -1355,11 +1445,23 @@ Module SimThreadPromotion.
     { exploit SOUND; try exact MEM. i.
       exploit Memory.remove_get0; try exact MEM0. i. des.
       revert GET. erewrite Memory.remove_o; eauto. condtac; ss. i.
-      rewrite GET in *. inv x. ss. }
+      rewrite GET in *. congr. }
     exploit (@Memory.remove_exists cap_src l from (Memory.max_ts l mem1_src) Message.reserve).
     { exploit SOUND; try exact MEM. ss. }
     i. des. exists mem2. split.
-    - econs 1. econs; eauto.
+    - econs 1.
+      econs.
+      + econs.
+        * econs.
+          { exact PROMISES0. }
+          { match goal with
+            | REMOVE_CAP: Memory.remove cap_src l from (Memory.max_ts l mem1_src) Message.reserve mem2 |- _ =>
+                exact REMOVE_CAP
+            end. }
+          { refl. }
+        * econs.
+        * refl.
+      + ss.
     - move MEM0 at bottom. move REMOVE at bottom.
       exploit (@Memory.add_exists mem2_src l (Memory.max_ts l mem1_src)
                                   (Time.incr (Memory.max_ts l mem1_src)) Message.reserve).
@@ -1442,7 +1544,7 @@ Module SimThreadPromotion.
       { econs; eauto. }
       { unfold Thread.steps_failure.
         inv STEP_SRC; ss. destruct e_src0; ss.
-        destruct pf; try by inv STEP0; inv STEP1.
+        destruct pf; try sfby inv STEP0; inv STEP1.
         esplits; eauto. }
       unfold Thread.steps_failure. i. des.
       esplits; [|exact FAILURE].
